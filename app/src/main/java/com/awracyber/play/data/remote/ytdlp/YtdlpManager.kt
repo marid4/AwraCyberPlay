@@ -14,6 +14,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,7 +26,7 @@ import javax.inject.Singleton
 enum class YtdlpDownloadMode(val label: String) {
     SINGLE("Single"),
     PLAYLIST("Playlist"),
-    MIX("Mix (25)")
+    MIX("Mix Video")
 }
 
 data class YtdlpVideoInfo(
@@ -32,9 +37,18 @@ data class YtdlpVideoInfo(
     val thumbnailUrl: String?
 )
 
+data class YtdlpPlaylistEntry(
+    val index: Int,
+    val id: String,
+    val title: String,
+    val url: String,
+    val durationSec: Long
+)
+
 @Singleton
 class YtdlpManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val json: Json
 ) {
     @Volatile
     private var initialized = false
@@ -143,6 +157,58 @@ class YtdlpManager @Inject constructor(
         }
     }
 
+    suspend fun fetchPlaylistEntries(url: String, mode: YtdlpDownloadMode): Result<List<YtdlpPlaylistEntry>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                ensureInit()
+                val req = YoutubeDLRequest(url.trim()).apply {
+                    addOption("--flat-playlist")
+                    addOption("--dump-single-json")
+                    addOption("--yes-playlist")
+                    if (mode == YtdlpDownloadMode.MIX) {
+                        addOption("--playlist-end", "35")
+                    }
+                }
+                val response = YoutubeDL.getInstance().execute(req, "ytdl_list_${System.currentTimeMillis()}", null)
+                val outJson = response.out.orEmpty().trim()
+                if (outJson.isBlank()) return@runCatching emptyList()
+
+                val root = json.parseToJsonElement(outJson).jsonObject
+                val entriesArray = root["entries"]?.jsonArray
+                if (entriesArray != null) {
+                    entriesArray.mapIndexedNotNull { idx, el ->
+                        val obj = el.jsonObject
+                        val id = obj["id"]?.jsonPrimitive?.content ?: "item_$idx"
+                        val title = obj["title"]?.jsonPrimitive?.content ?: "Video ${idx + 1}"
+                        val entryUrl = obj["url"]?.jsonPrimitive?.content
+                            ?: obj["webpage_url"]?.jsonPrimitive?.content
+                            ?: "https://www.youtube.com/watch?v=$id"
+                        val dur = obj["duration"]?.jsonPrimitive?.longOrNull ?: 0L
+                        YtdlpPlaylistEntry(
+                            index = idx + 1,
+                            id = id,
+                            title = title,
+                            url = entryUrl,
+                            durationSec = dur
+                        )
+                    }
+                } else {
+                    val id = root["id"]?.jsonPrimitive?.content ?: "single"
+                    val title = root["title"]?.jsonPrimitive?.content ?: "Video"
+                    val dur = root["duration"]?.jsonPrimitive?.longOrNull ?: 0L
+                    listOf(
+                        YtdlpPlaylistEntry(
+                            index = 1,
+                            id = id,
+                            title = title,
+                            url = url.trim(),
+                            durationSec = dur
+                        )
+                    )
+                }
+            }
+        }
+
     suspend fun download(
         url: String,
         mode: YtdlpDownloadMode,
@@ -150,6 +216,7 @@ class YtdlpManager @Inject constructor(
         mp3BitrateKbps: Int,
         videoMaxHeight: Int,
         processId: String,
+        playlistItemsSpec: String? = null,
         onProgress: (Float, String) -> Unit
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -161,10 +228,19 @@ class YtdlpManager @Inject constructor(
 
             when (mode) {
                 YtdlpDownloadMode.SINGLE -> request.addOption("--no-playlist")
-                YtdlpDownloadMode.PLAYLIST -> request.addOption("--yes-playlist")
+                YtdlpDownloadMode.PLAYLIST -> {
+                    request.addOption("--yes-playlist")
+                    if (!playlistItemsSpec.isNullOrBlank()) {
+                        request.addOption("--playlist-items", playlistItemsSpec)
+                    }
+                }
                 YtdlpDownloadMode.MIX -> {
                     request.addOption("--yes-playlist")
-                    request.addOption("--playlist-end", "25")
+                    if (!playlistItemsSpec.isNullOrBlank()) {
+                        request.addOption("--playlist-items", playlistItemsSpec)
+                    } else {
+                        request.addOption("--playlist-end", "35")
+                    }
                 }
             }
 
