@@ -1,9 +1,9 @@
 package com.awracyber.play.presentation.settings
 
 import android.content.Intent
+import android.net.Uri
 import android.webkit.CookieManager
 import android.widget.Toast
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -33,12 +33,14 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -70,6 +72,13 @@ import com.awracyber.play.presentation.theme.TextPrimary
 import com.awracyber.play.presentation.theme.TextSecondary
 import kotlin.math.roundToInt
 
+private enum class SettingsTab(val title: String) {
+    AKUN("Akun"),
+    EQUALIZER("Equalizer"),
+    LYRICS("Lyrics"),
+    UPDATE("Update")
+}
+
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
@@ -78,6 +87,8 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val updateStatus by viewModel.updateStatus.collectAsStateWithLifecycle()
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
+
+    var selectedTab by remember { mutableStateOf(SettingsTab.AKUN) }
     var cacheClearedMsg by remember { mutableStateOf(false) }
     var activeAuthProvider by remember { mutableStateOf<AuthProvider?>(null) }
     var showLacunaEditor by remember { mutableStateOf(false) }
@@ -100,436 +111,509 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(CyberBackground)
-            .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 100.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(top = 14.dp)
     ) {
         Text(
             text = "Pengaturan",
             style = MaterialTheme.typography.headlineMedium,
-            color = TextPrimary
+            color = TextPrimary,
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
 
-        // Login YouTube & JOOX dengan Google
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Spacer(modifier = Modifier.height(6.dp))
+
+        ScrollableTabRow(
+            selectedTabIndex = selectedTab.ordinal,
+            containerColor = CyberBackground,
+            contentColor = NeonCyan,
+            edgePadding = 12.dp
         ) {
-            Text("Akun & Sinkronisasi (Google)", style = MaterialTheme.typography.titleMedium, color = NeonCyan, fontWeight = FontWeight.Bold)
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("YouTube", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    Text(
-                        if (settings.youtubeLoggedIn) "Terhubung dengan Google" else "Belum login",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (settings.youtubeLoggedIn) NeonCyan else TextSecondary
-                    )
-                }
-                if (settings.youtubeLoggedIn) {
-                    Button(
-                        onClick = {
-                            CookieManager.getInstance().removeAllCookies(null)
-                            viewModel.setYouTubeAuth(false, "")
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = CyberPink)
-                    ) {
-                        Text("Logout", color = TextPrimary)
+            SettingsTab.entries.forEach { tab ->
+                val selected = selectedTab == tab
+                Tab(
+                    selected = selected,
+                    onClick = { selectedTab = tab },
+                    text = {
+                        Text(
+                            text = tab.title,
+                            color = if (selected) NeonCyan else TextSecondary,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                        )
                     }
-                } else {
-                    Button(
-                        onClick = { activeAuthProvider = AuthProvider.YOUTUBE },
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
-                    ) {
-                        Text("Login Google", color = TextPrimary)
-                    }
-                }
-            }
-
-            var apiKeyInput by remember(settings.youtubeApiKey) { mutableStateOf(settings.youtubeApiKey) }
-            OutlinedTextField(
-                value = apiKeyInput,
-                onValueChange = { apiKeyInput = it },
-                label = { Text("YouTube Data API v3 Key (Opsional)") },
-                placeholder = { Text("Kosongkan untuk YouTube Music Scraper/InnerTube") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Button(
-                onClick = {
-                    viewModel.setYouTubeApiKey(apiKeyInput)
-                    Toast.makeText(context, "API Key YouTube disimpan", Toast.LENGTH_SHORT).show()
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
-            ) {
-                Text("Simpan API Key", color = CyberBackground, fontWeight = FontWeight.Bold)
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("JOOX", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    Text(
-                        if (settings.jooxLoggedIn) "Terhubung dengan Google" else "Belum login",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (settings.jooxLoggedIn) NeonCyan else TextSecondary
-                    )
-                }
-                if (settings.jooxLoggedIn) {
-                    Button(
-                        onClick = {
-                            CookieManager.getInstance().removeAllCookies(null)
-                            viewModel.setJooxAuth(false, "")
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = CyberPink)
-                    ) {
-                        Text("Logout", color = TextPrimary)
-                    }
-                } else {
-                    Button(
-                        onClick = { activeAuthProvider = AuthProvider.JOOX },
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
-                    ) {
-                        Text("Login Google", color = CyberBackground, fontWeight = FontWeight.Bold)
-                    }
-                }
+                )
             }
         }
 
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
-                .padding(14.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 110.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Folder Lagu Manual", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    Text(
-                        if (settings.selectedMusicFolderUris.isEmpty())
-                            "Otomatis scan semua folder musik perangkat"
-                        else
-                            "${settings.selectedMusicFolderUris.size} folder dipilih manual",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                }
-                Button(
-                    onClick = { folderPickerLauncher.launch(null) },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
-                ) {
-                    Icon(Icons.Default.CreateNewFolder, contentDescription = null, tint = CyberBackground)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Pilih", color = CyberBackground, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            if (settings.selectedMusicFolderUris.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                settings.selectedMusicFolderUris.forEach { uriStr ->
-                    val folderLabel = Uri.decode(uriStr).substringAfterLast(':').ifBlank { uriStr }
-                    Row(
+            when (selectedTab) {
+                SettingsTab.AKUN -> {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 3.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(CyberSurfaceElevated)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = folderLabel,
-                            color = TextPrimary,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            text = "Login Akun & API Key",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NeonCyan,
+                            fontWeight = FontWeight.Bold
                         )
-                        IconButton(onClick = { viewModel.removeMusicFolderUri(uriStr) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Hapus Folder", tint = CyberPink)
+
+                        // YouTube Google Login
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("YouTube", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(
+                                    if (settings.youtubeLoggedIn) "Terhubung dengan Google" else "Mode Akun Tamu",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (settings.youtubeLoggedIn) NeonCyan else TextSecondary
+                                )
+                            }
+                            if (settings.youtubeLoggedIn) {
+                                Button(
+                                    onClick = {
+                                        CookieManager.getInstance().removeAllCookies(null)
+                                        viewModel.setYouTubeAuth(false, "")
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberPink)
+                                ) {
+                                    Text("Logout", color = TextPrimary)
+                                }
+                            } else {
+                                Button(
+                                    onClick = { activeAuthProvider = AuthProvider.YOUTUBE },
+                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                ) {
+                                    Text("Login Google", color = TextPrimary)
+                                }
+                            }
+                        }
+
+                        // JOOX Login
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("JOOX Indonesia", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(
+                                    if (settings.jooxLoggedIn) "Terhubung" else "Belum login",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (settings.jooxLoggedIn) NeonCyan else TextSecondary
+                                )
+                            }
+                            if (settings.jooxLoggedIn) {
+                                Button(
+                                    onClick = {
+                                        CookieManager.getInstance().removeAllCookies(null)
+                                        viewModel.setJooxAuth(false, "")
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberPink)
+                                ) {
+                                    Text("Logout", color = TextPrimary)
+                                }
+                            } else {
+                                Button(
+                                    onClick = { activeAuthProvider = AuthProvider.JOOX },
+                                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                                ) {
+                                    Text("Login JOOX", color = CyberBackground, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // YouTube Data API v3 Key
+                        var apiKeyInput by remember(settings.youtubeApiKey) { mutableStateOf(settings.youtubeApiKey) }
+                        OutlinedTextField(
+                            value = apiKeyInput,
+                            onValueChange = { apiKeyInput = it },
+                            label = { Text("YouTube Data API v3 Key (Opsional)") },
+                            placeholder = { Text("Kosongkan untuk YouTube Music Scraper/InnerTube") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            onClick = {
+                                viewModel.setYouTubeApiKey(apiKeyInput)
+                                Toast.makeText(context, "API Key YouTube disimpan", Toast.LENGTH_SHORT).show()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                        ) {
+                            Text("Simpan API Key", color = CyberBackground, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    // Folder Lagu Manual & Tag Editor
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Folder Lagu Manual", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(
+                                    if (settings.selectedMusicFolderUris.isEmpty())
+                                        "Otomatis scan semua folder musik"
+                                    else
+                                        "${settings.selectedMusicFolderUris.size} folder dipilih",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = TextSecondary
+                                )
+                            }
+                            Button(
+                                onClick = { folderPickerLauncher.launch(null) },
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                            ) {
+                                Icon(Icons.Default.CreateNewFolder, contentDescription = null, tint = CyberBackground)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Pilih", color = CyberBackground, fontWeight = FontWeight.Bold)
+                            }
+                        }
+
+                        if (settings.selectedMusicFolderUris.isNotEmpty()) {
+                            settings.selectedMusicFolderUris.forEach { uriStr ->
+                                val folderLabel = Uri.decode(uriStr).substringAfterLast(':').ifBlank { uriStr }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(CyberSurfaceElevated)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = folderLabel,
+                                        color = TextPrimary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(onClick = { viewModel.removeMusicFolderUri(uriStr) }) {
+                                        Icon(Icons.Default.Delete, contentDescription = "Hapus Folder", tint = CyberPink)
+                                    }
+                                }
+                            }
+                            TextButton(onClick = viewModel::clearMusicFolderUris) {
+                                Text("Reset ke Scan Otomatis", color = NeonPurple)
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Tag Editor (Lacuna.fm)", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text("Edit ID3 tag MP3 lengkap", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                            }
+                            Button(
+                                onClick = { showLacunaEditor = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                            ) {
+                                Text("Buka", color = TextPrimary)
+                            }
                         }
                     }
                 }
-                TextButton(onClick = viewModel::clearMusicFolderUris) {
-                    Text("Reset ke Scan Otomatis Semua Folder", color = NeonPurple)
-                }
-            }
-        }
 
-        SettingSwitchCard(
-            title = "Auto Lyric",
-            subtitle = "Muat lirik sinkron (.lrc lokal / LRCLIB) otomatis saat lagu diputar",
-            checked = settings.autoLyricsEnabled,
-            onCheckedChange = viewModel::setAutoLyricsEnabled
-        )
-
-        // JetAudio Hi-Fi Audio Effects (X-Bass, X-Wide, AGC/Crystalizer, Reverb)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("Efek Audio Hi-Fi (JetAudio Style)", style = MaterialTheme.typography.titleMedium, color = NeonCyan, fontWeight = FontWeight.Bold)
-            Text("X-Bass, X-Wide Stereo, AGC Gain & Space Reverb", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-
-            // X-Bass (BassBoost)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("X-Bass", color = TextPrimary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(74.dp))
-                Slider(
-                    value = settings.bassBoostStrength.toFloat(),
-                    onValueChange = { viewModel.updateDspEffects(bassStrength = it.roundToInt()) },
-                    valueRange = 0f..1000f,
-                    colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
-                    modifier = Modifier.weight(1f)
-                )
-                Text("${settings.bassBoostStrength / 10}%", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
-            }
-
-            // X-Wide (Virtualizer)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("X-Wide", color = TextPrimary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(74.dp))
-                Slider(
-                    value = settings.virtualizerStrength.toFloat(),
-                    onValueChange = { viewModel.updateDspEffects(virtualizerStrength = it.roundToInt()) },
-                    valueRange = 0f..1000f,
-                    colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
-                    modifier = Modifier.weight(1f)
-                )
-                Text("${settings.virtualizerStrength / 10}%", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
-            }
-
-            // AGC / Loudness Gain
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("AGC Gain", color = TextPrimary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(74.dp))
-                Slider(
-                    value = settings.loudnessGainMb.toFloat(),
-                    onValueChange = { viewModel.updateDspEffects(loudnessMb = it.roundToInt()) },
-                    valueRange = 0f..1000f,
-                    colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
-                    modifier = Modifier.weight(1f)
-                )
-                Text("+${settings.loudnessGainMb / 100}dB", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
-            }
-
-            Text("Reverb / Akustik Ruang", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(viewModel.reverbPresets) { (id, label) ->
-                    val selected = settings.reverbPreset == id
-                    FilterChip(
-                        selected = selected,
-                        onClick = { viewModel.updateDspEffects(reverbPreset = id) },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
-                            selectedLabelColor = NeonCyan,
-                            containerColor = CyberSurfaceElevated,
-                            labelColor = TextSecondary
-                        )
-                    )
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
-                .padding(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.GraphicEq, contentDescription = null, tint = NeonCyan)
-                Spacer(modifier = Modifier.width(8.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Equalizer 10-Band", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                    Text(
-                        "Preset aktif: ${settings.eqPresetName}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = NeonCyan
-                    )
-                }
-                Switch(
-                    checked = settings.eqEnabled,
-                    onCheckedChange = viewModel::setEqEnabled,
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = CyberBackground,
-                        checkedTrackColor = NeonCyan
-                    )
-                )
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(viewModel.eqPresets) { preset ->
-                    val selected = settings.eqPresetName == preset.name
-                    FilterChip(
-                        selected = selected,
-                        onClick = { viewModel.selectEqPreset(preset) },
-                        label = { Text(preset.name) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
-                            selectedLabelColor = NeonCyan,
-                            containerColor = CyberSurfaceElevated,
-                            labelColor = TextSecondary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = CyberSurfaceBorder,
-                            selectedBorderColor = NeonCyan
-                        )
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            viewModel.eqBandLabels.forEachIndexed { index, label ->
-                val db = settings.eqBandLevelsDb.getOrElse(index) { 0 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary,
-                        modifier = Modifier.width(48.dp)
-                    )
-                    Slider(
-                        value = db.toFloat(),
-                        onValueChange = { viewModel.updateEqBand(index, it.roundToInt()) },
-                        valueRange = -12f..12f,
-                        enabled = settings.eqEnabled,
-                        colors = SliderDefaults.colors(
-                            thumbColor = NeonCyan,
-                            activeTrackColor = NeonPurple,
-                            inactiveTrackColor = CyberSurfaceBorder
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = "${if (db > 0) "+" else ""}${db}dB",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (settings.eqEnabled) NeonCyan else TextSecondary,
-                        modifier = Modifier.width(42.dp)
-                    )
-                }
-            }
-        }
-
-        SettingSwitchCard(
-            title = "Auto-Play Berikutnya",
-            subtitle = "Lanjutkan ke item berikutnya di antrean secara otomatis",
-            checked = settings.autoPlayNext,
-            onCheckedChange = viewModel::setAutoPlayNext
-        )
-
-        SettingSwitchCard(
-            title = "Scraper Khusus Wi-Fi",
-            subtitle = "Batasi pengambilan metadata YouTube hanya saat terhubung Wi-Fi",
-            checked = settings.wifiOnlyScraper,
-            onCheckedChange = viewModel::setWifiOnlyScraper
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
-                .padding(14.dp)
-        ) {
-            Text("Cache Scraper YouTube", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                "Kedaluwarsa cache saat ini: ${settings.cacheExpiryMinutes} menit",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = {
-                    viewModel.clearYouTubeCache()
-                    cacheClearedMsg = true
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
-            ) {
-                Text("Bersihkan Cache YouTube", color = TextPrimary)
-            }
-            if (cacheClearedMsg) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text("Cache berhasil dibersihkan.", color = NeonCyan, style = MaterialTheme.typography.labelMedium)
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
-                .padding(14.dp)
-        ) {
-            Text("AwraCyberPlay v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleMedium, color = NeonCyan, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(4.dp))
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = viewModel::checkGitHubUpdate,
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
-                ) {
-                    Text("Cek Update GitHub", color = CyberBackground, fontWeight = FontWeight.Bold)
-                }
-                if (pendingUpdate != null) {
-                    Button(
-                        onClick = viewModel::installPendingUpdate,
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                SettingsTab.EQUALIZER -> {
+                    // Efek Audio Hi-Fi (JetAudio Style)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Install v${pendingUpdate?.latestVersion}", color = TextPrimary)
+                        Text("Efek Audio Hi-Fi (JetAudio Style)", style = MaterialTheme.typography.titleMedium, color = NeonCyan, fontWeight = FontWeight.Bold)
+                        Text("X-Bass, X-Wide Stereo, AGC Gain & Space Reverb", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text("X-Bass", color = TextPrimary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(74.dp))
+                            Slider(
+                                value = settings.bassBoostStrength.toFloat(),
+                                onValueChange = { viewModel.updateDspEffects(bassStrength = it.roundToInt()) },
+                                valueRange = 0f..1000f,
+                                colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text("${settings.bassBoostStrength / 10}%", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text("X-Wide", color = TextPrimary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(74.dp))
+                            Slider(
+                                value = settings.virtualizerStrength.toFloat(),
+                                onValueChange = { viewModel.updateDspEffects(virtualizerStrength = it.roundToInt()) },
+                                valueRange = 0f..1000f,
+                                colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text("${settings.virtualizerStrength / 10}%", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text("AGC Gain", color = TextPrimary, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(74.dp))
+                            Slider(
+                                value = settings.loudnessGainMb.toFloat(),
+                                onValueChange = { viewModel.updateDspEffects(loudnessMb = it.roundToInt()) },
+                                valueRange = 0f..1000f,
+                                colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text("+${settings.loudnessGainMb / 100}dB", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
+                        }
+
+                        Text("Reverb / Akustik Ruang", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(viewModel.reverbPresets) { (id, label) ->
+                                val selected = settings.reverbPreset == id
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.updateDspEffects(reverbPreset = id) },
+                                    label = { Text(label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
+                                        selectedLabelColor = NeonCyan,
+                                        containerColor = CyberSurfaceElevated,
+                                        labelColor = TextSecondary
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    // Equalizer 10-Band + 15 Presets
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = NeonCyan)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Equalizer 10-Band", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(
+                                    "Preset aktif: ${settings.eqPresetName}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = NeonCyan
+                                )
+                            }
+                            Switch(
+                                checked = settings.eqEnabled,
+                                onCheckedChange = viewModel::setEqEnabled,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = CyberBackground,
+                                    checkedTrackColor = NeonCyan
+                                )
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(viewModel.eqPresets) { preset ->
+                                val selected = settings.eqPresetName == preset.name
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.selectEqPreset(preset) },
+                                    label = { Text(preset.name) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
+                                        selectedLabelColor = NeonCyan,
+                                        containerColor = CyberSurfaceElevated,
+                                        labelColor = TextSecondary
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selected,
+                                        borderColor = CyberSurfaceBorder,
+                                        selectedBorderColor = NeonCyan
+                                    )
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        viewModel.eqBandLabels.forEachIndexed { index, label ->
+                            val db = settings.eqBandLevelsDb.getOrElse(index) { 0 }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = TextSecondary,
+                                    modifier = Modifier.width(48.dp)
+                                )
+                                Slider(
+                                    value = db.toFloat(),
+                                    onValueChange = { viewModel.updateEqBand(index, it.roundToInt()) },
+                                    valueRange = -12f..12f,
+                                    enabled = settings.eqEnabled,
+                                    colors = SliderDefaults.colors(
+                                        thumbColor = NeonCyan,
+                                        activeTrackColor = NeonPurple,
+                                        inactiveTrackColor = CyberSurfaceBorder
+                                    ),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    text = "${if (db > 0) "+" else ""}${db}dB",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (settings.eqEnabled) NeonCyan else TextSecondary,
+                                    modifier = Modifier.width(42.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                SettingsTab.LYRICS -> {
+                    SettingSwitchCard(
+                        title = "Auto Lyric",
+                        subtitle = "Muat lirik sinkron (.lrc lokal / LRCLIB) otomatis saat lagu diputar",
+                        checked = settings.autoLyricsEnabled,
+                        onCheckedChange = viewModel::setAutoLyricsEnabled
+                    )
+
+                    SettingSwitchCard(
+                        title = "Auto-Play Berikutnya (Play Next)",
+                        subtitle = "Lanjutkan ke item berikutnya di antrean secara otomatis",
+                        checked = settings.autoPlayNext,
+                        onCheckedChange = viewModel::setAutoPlayNext
+                    )
+
+                    SettingSwitchCard(
+                        title = "Scraper Khusus Wi-Fi",
+                        subtitle = "Batasi pengambilan metadata YouTube hanya saat terhubung Wi-Fi",
+                        checked = settings.wifiOnlyScraper,
+                        onCheckedChange = viewModel::setWifiOnlyScraper
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp)
+                    ) {
+                        Text("Cache Scraper YouTube", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Kedaluwarsa cache saat ini: ${settings.cacheExpiryMinutes} menit",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = {
+                                viewModel.clearYouTubeCache()
+                                cacheClearedMsg = true
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                        ) {
+                            Text("Bersihkan Cache YouTube", color = TextPrimary)
+                        }
+                        if (cacheClearedMsg) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text("Cache berhasil dibersihkan.", color = NeonCyan, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+
+                SettingsTab.UPDATE -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp)
+                    ) {
+                        Text(
+                            text = "AwraCyberPlay v${BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NeonCyan,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Repositori OTA: ${BuildConfig.GITHUB_REPO}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = viewModel::checkGitHubUpdate,
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                            ) {
+                                Text("Cek Update GitHub", color = CyberBackground, fontWeight = FontWeight.Bold)
+                            }
+                            if (pendingUpdate != null) {
+                                Button(
+                                    onClick = viewModel::installPendingUpdate,
+                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                ) {
+                                    Text("Install v${pendingUpdate?.latestVersion}", color = TextPrimary)
+                                }
+                            }
+                        }
+                        updateStatus?.let { status ->
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(status, color = NeonCyan, style = MaterialTheme.typography.labelMedium)
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Pemutar audio & video lokal berbasis Media3 ExoPlayer dengan NewPipeExtractor, YTDLP, Auto Lyric LRCLIB, Equalizer 10-Band, dan Efek Audio Hi-Fi.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
                     }
                 }
             }
-            updateStatus?.let { status ->
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(status, color = NeonCyan, style = MaterialTheme.typography.labelMedium)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                "Pemutar audio & video lokal berbasis Media3 ExoPlayer dengan NewPipeExtractor, Auto Lyric, Equalizer 10-Band, dan modul YouTube Scraper modular.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
         }
     }
 
