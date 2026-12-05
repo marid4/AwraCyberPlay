@@ -37,7 +37,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +61,6 @@ import com.awracyber.play.presentation.components.CyberLoadingView
 import com.awracyber.play.presentation.components.CyberMediaRow
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.CyberSurfaceElevated
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple

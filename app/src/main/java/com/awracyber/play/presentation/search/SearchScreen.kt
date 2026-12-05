@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.NorthWest
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -53,7 +52,6 @@ import com.awracyber.play.presentation.components.CyberMediaRow
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.TextPrimary
 import com.awracyber.play.presentation.theme.TextSecondary

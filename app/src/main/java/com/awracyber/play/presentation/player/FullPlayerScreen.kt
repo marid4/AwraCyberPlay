@@ -73,7 +73,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -113,7 +112,6 @@ import com.awracyber.play.presentation.player.service.FloatingLyricsService
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.CyberSurfaceElevated
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple
