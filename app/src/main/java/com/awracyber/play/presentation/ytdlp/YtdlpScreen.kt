@@ -320,6 +320,25 @@ fun YtdlpScreen(
                         onCheckedChange = { viewModel.toggleEntrySelection(entry.id) },
                         colors = CheckboxDefaults.colors(checkedColor = NeonCyan, checkmarkColor = CyberBackground)
                     )
+                    Box(
+                        modifier = Modifier
+                            .size(width = 64.dp, height = 42.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CyberBackground),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!entry.thumbnailUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = entry.thumbnailUrl,
+                                contentDescription = entry.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(Icons.Default.Videocam, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "${entry.index}. ${entry.title}",
@@ -436,16 +455,25 @@ fun YtdlpScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(width = 56.dp, height = 42.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(CyberSurfaceElevated),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (fileItem.isVideo) Icons.Default.Videocam else Icons.Default.Audiotrack,
-                            contentDescription = null,
-                            tint = NeonCyan
-                        )
+                        if (!fileItem.thumbnailUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = fileItem.thumbnailUrl,
+                                contentDescription = fileItem.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (fileItem.isVideo) Icons.Default.Videocam else Icons.Default.Audiotrack,
+                                contentDescription = null,
+                                tint = NeonCyan
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
