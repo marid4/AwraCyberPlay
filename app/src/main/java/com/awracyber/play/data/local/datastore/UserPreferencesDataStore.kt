@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.awracyber.play.domain.repository.CustomEqPresetData
 import com.awracyber.play.domain.repository.UserSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,7 @@ class UserPreferencesDataStore @Inject constructor(
         val EQ_ENABLED = booleanPreferencesKey("eq_enabled")
         val EQ_PRESET = stringPreferencesKey("eq_preset_name")
         val EQ_BANDS = stringPreferencesKey("eq_band_levels_db")
+        val CUSTOM_EQ_PRESETS = stringPreferencesKey("saved_custom_eq_presets")
         val YT_LOGGED_IN = booleanPreferencesKey("youtube_logged_in")
         val YT_COOKIE = stringPreferencesKey("youtube_cookie")
         val JOOX_LOGGED_IN = booleanPreferencesKey("joox_logged_in")
@@ -43,6 +45,8 @@ class UserPreferencesDataStore @Inject constructor(
         val REVERB_PRESET = intPreferencesKey("dsp_reverb_preset")
         val YT_API_KEY = stringPreferencesKey("youtube_api_key")
         val RECENT_SEARCHES = stringPreferencesKey("recent_search_queries")
+        val YTDLP_DIR = stringPreferencesKey("ytdlp_download_dir")
+        val YTDLP_PROMPT_SHOWN = booleanPreferencesKey("ytdlp_folder_prompt_shown")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -51,6 +55,8 @@ class UserPreferencesDataStore @Inject constructor(
             ?.mapNotNull { it.trim().toIntOrNull() }
             ?.takeIf { it.size == 10 }
             ?: List(10) { 0 }
+
+        val customPresets = parseCustomPresets(prefs[Keys.CUSTOM_EQ_PRESETS].orEmpty())
 
         UserSettings(
             defaultPlaybackSpeed = prefs[Keys.DEFAULT_SPEED] ?: 1.0f,
@@ -62,6 +68,7 @@ class UserPreferencesDataStore @Inject constructor(
             eqEnabled = prefs[Keys.EQ_ENABLED] ?: false,
             eqPresetName = prefs[Keys.EQ_PRESET] ?: "Flat",
             eqBandLevelsDb = parsedBands,
+            savedCustomEqPresets = customPresets,
             youtubeLoggedIn = prefs[Keys.YT_LOGGED_IN] ?: false,
             youtubeCookie = prefs[Keys.YT_COOKIE] ?: "",
             jooxLoggedIn = prefs[Keys.JOOX_LOGGED_IN] ?: false,
@@ -75,8 +82,27 @@ class UserPreferencesDataStore @Inject constructor(
                 ?.split("||")
                 ?.map { it.trim() }
                 ?.filter { it.isNotEmpty() }
-                ?: emptyList()
+                ?: emptyList(),
+            ytdlpDownloadDir = prefs[Keys.YTDLP_DIR] ?: "",
+            ytdlpFolderPromptShown = prefs[Keys.YTDLP_PROMPT_SHOWN] ?: false
         )
+    }
+
+    private fun parseCustomPresets(raw: String): List<CustomEqPresetData> {
+        if (raw.isBlank()) return emptyList()
+        return raw.split(";").mapNotNull { entry ->
+            val idx = entry.indexOf(":")
+            if (idx <= 0) return@mapNotNull null
+            val name = entry.substring(0, idx).trim()
+            val bands = entry.substring(idx + 1).split(",")
+                .mapNotNull { it.trim().toIntOrNull() }
+            if (name.isBlank() || bands.size != 10) return@mapNotNull null
+            CustomEqPresetData(name, bands)
+        }
+    }
+
+    private fun serializeCustomPresets(list: List<CustomEqPresetData>): String {
+        return list.joinToString(";") { "${it.name}:${it.bandsDb.take(10).joinToString(",")}" }
     }
 
     suspend fun setDefaultSpeed(speed: Float) {
@@ -128,6 +154,35 @@ class UserPreferencesDataStore @Inject constructor(
         }
     }
 
+    suspend fun saveCustomEqPreset(name: String, bandLevelsDb: List<Int>) {
+        val cleanName = name.trim().replace(":", " ").replace(";", " ")
+        if (cleanName.isBlank()) return
+        val cleanBands = bandLevelsDb.take(10).let { if (it.size == 10) it else List(10) { 0 } }
+        context.dataStore.edit { prefs ->
+            val current = parseCustomPresets(prefs[Keys.CUSTOM_EQ_PRESETS].orEmpty())
+                .filterNot { it.name.equals(cleanName, ignoreCase = true) }
+            val updated = current + CustomEqPresetData(cleanName, cleanBands)
+            prefs[Keys.CUSTOM_EQ_PRESETS] = serializeCustomPresets(updated)
+            prefs[Keys.EQ_PRESET] = cleanName
+            prefs[Keys.EQ_BANDS] = cleanBands.joinToString(",")
+        }
+    }
+
+    suspend fun deleteCustomEqPreset(name: String) {
+        context.dataStore.edit { prefs ->
+            val updated = parseCustomPresets(prefs[Keys.CUSTOM_EQ_PRESETS].orEmpty())
+                .filterNot { it.name.equals(name, ignoreCase = true) }
+            prefs[Keys.CUSTOM_EQ_PRESETS] = serializeCustomPresets(updated)
+        }
+    }
+
+    suspend fun setYouTubeAuth(loggedIn: Boolean, cookie: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.YT_LOGGED_IN] = loggedIn
+            prefs[Keys.YT_COOKIE] = cookie
+        }
+    }
+
     suspend fun addSearchHistory(query: String) {
         val clean = query.trim().replace("||", " ")
         if (clean.isBlank()) return
@@ -161,13 +216,6 @@ class UserPreferencesDataStore @Inject constructor(
         context.dataStore.edit { it[Keys.YT_API_KEY] = apiKey.trim() }
     }
 
-    suspend fun setYouTubeAuth(loggedIn: Boolean, cookie: String) {
-        context.dataStore.edit { prefs ->
-            prefs[Keys.YT_LOGGED_IN] = loggedIn
-            prefs[Keys.YT_COOKIE] = cookie
-        }
-    }
-
     suspend fun setJooxAuth(loggedIn: Boolean, cookie: String) {
         context.dataStore.edit { prefs ->
             prefs[Keys.JOOX_LOGGED_IN] = loggedIn
@@ -181,6 +229,13 @@ class UserPreferencesDataStore @Inject constructor(
             prefs[Keys.VIRTUALIZER] = virtualizer.coerceIn(0, 1000)
             prefs[Keys.LOUDNESS_MB] = loudnessMb.coerceIn(0, 1000)
             prefs[Keys.REVERB_PRESET] = reverbPreset.coerceIn(0, 6)
+        }
+    }
+
+    suspend fun setYtdlpDownloadDir(path: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.YTDLP_DIR] = path.trim()
+            prefs[Keys.YTDLP_PROMPT_SHOWN] = true
         }
     }
 }

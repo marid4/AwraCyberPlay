@@ -4,7 +4,10 @@ import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
+import com.awracyber.play.data.local.datastore.UserPreferencesDataStore
 import com.awracyber.play.domain.model.MediaItem
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import com.awracyber.play.util.TimeFormatters
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -50,7 +53,8 @@ data class YtdlpPlaylistEntry(
 @Singleton
 class YtdlpManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val json: Json
+    private val json: Json,
+    private val prefs: UserPreferencesDataStore
 ) {
     @Volatile
     private var initialized = false
@@ -73,6 +77,14 @@ class YtdlpManager @Inject constructor(
     }
 
     fun getOutputDirectory(): File {
+        val customPath = runCatching { runBlocking { prefs.settingsFlow.first().ytdlpDownloadDir } }.getOrNull().orEmpty()
+        if (customPath.isNotBlank()) {
+            val customDir = File(customPath)
+            if (customDir.exists() || customDir.mkdirs()) {
+                if (customDir.canWrite()) return customDir
+            }
+        }
+
         val publicDir = runCatching {
             val base = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             File(base, "AwraCyberPlay").apply {
@@ -90,6 +102,20 @@ class YtdlpManager @Inject constructor(
         )
         if (!appDir.exists()) appDir.mkdirs()
         return appDir
+    }
+
+    fun createNewDownloadFolder(folderName: String): Result<String> = runCatching {
+        val clean = folderName.trim().replace(Regex("[^a-zA-Z0-9._ -]"), "_")
+        require(clean.isNotBlank()) { "Nama folder tidak boleh kosong" }
+        val base = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        val target = File(base, clean)
+        if (!target.exists() && !target.mkdirs()) {
+            val fallbackBase = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+            val fallbackTarget = File(fallbackBase, clean)
+            fallbackTarget.mkdirs()
+            return@runCatching fallbackTarget.absolutePath
+        }
+        target.absolutePath
     }
 
     suspend fun listDownloadedFiles(): List<MediaItem> = withContext(Dispatchers.IO) {

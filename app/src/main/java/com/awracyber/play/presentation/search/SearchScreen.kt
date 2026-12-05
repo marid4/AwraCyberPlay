@@ -1,8 +1,10 @@
 package com.awracyber.play.presentation.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,6 +66,7 @@ fun SearchScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
+    val jooxGreen = Color(0xFF00E676)
 
     Column(
         modifier = Modifier
@@ -77,10 +82,53 @@ fun SearchScreen(
         )
         Spacer(modifier = Modifier.height(10.dp))
 
+        // Separate Platform Toggle: YouTube Music vs JOOX
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(CyberSurface)
+                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            SearchPlatform.entries.forEach { platform ->
+                val selected = state.selectedPlatform == platform
+                val activeColor = if (platform == SearchPlatform.JOOX) jooxGreen else NeonCyan
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) activeColor else Color.Transparent)
+                        .clickable { viewModel.selectPlatform(platform) }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = platform.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) CyberBackground else TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
         OutlinedTextField(
             value = state.query,
             onValueChange = viewModel::onQueryChange,
-            placeholder = { Text("Cari lagu, video, artis, album, podcast...", color = TextSecondary) },
+            placeholder = {
+                Text(
+                    text = if (state.selectedPlatform == SearchPlatform.JOOX)
+                        "Cari lagu atau artis di JOOX Indonesia..."
+                    else
+                        "Cari lagu, video, playlist di YouTube Music...",
+                    color = TextSecondary
+                )
+            },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = NeonCyan) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
@@ -94,7 +142,7 @@ fun SearchScreen(
             keyboardActions = KeyboardActions(onSearch = { viewModel.submitSearch() }),
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonCyan,
+                focusedBorderColor = if (state.selectedPlatform == SearchPlatform.JOOX) jooxGreen else NeonCyan,
                 unfocusedBorderColor = CyberSurfaceBorder,
                 focusedContainerColor = CyberSurface,
                 unfocusedContainerColor = CyberSurface,
@@ -112,7 +160,7 @@ fun SearchScreen(
             if (recentSearches.isEmpty()) {
                 CyberEmptyView(
                     title = "Belum Ada Histori Pencarian",
-                    subtitle = "Ketik judul lagu, artis, atau video lalu tekan Cari."
+                    subtitle = "Pilih YouTube Music atau JOOX, lalu ketik kata kunci."
                 )
             } else {
                 LazyColumn(
@@ -170,7 +218,7 @@ fun SearchScreen(
             }
         } else {
             when (val res = state.resultsState) {
-                is Resource.Loading -> CyberLoadingView("Mencari '${state.query}'...")
+                is Resource.Loading -> CyberLoadingView("Mencari '${state.query}' di ${state.selectedPlatform.label}...")
                 is Resource.Empty -> CyberEmptyView(
                     title = "Tidak Ditemukan",
                     subtitle = "Coba kata kunci lain.",

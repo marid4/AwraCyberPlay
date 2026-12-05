@@ -23,6 +23,10 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun setEqEnabled(enabled: Boolean) = dataStore.setEqEnabled(enabled)
     override suspend fun setEqPreset(presetName: String, bandLevelsDb: List<Int>) =
         dataStore.setEqPreset(presetName, bandLevelsDb)
+    override suspend fun saveCustomEqPreset(name: String, bandLevelsDb: List<Int>) =
+        dataStore.saveCustomEqPreset(name, bandLevelsDb)
+    override suspend fun deleteCustomEqPreset(name: String) =
+        dataStore.deleteCustomEqPreset(name)
     override suspend fun setYouTubeApiKey(apiKey: String) = dataStore.setYouTubeApiKey(apiKey)
     override suspend fun addSearchHistory(query: String) = dataStore.addSearchHistory(query)
     override suspend fun removeSearchHistory(query: String) = dataStore.removeSearchHistory(query)
@@ -33,4 +37,6 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.setJooxAuth(loggedIn, cookie)
     override suspend fun setAudioDspEffects(bassBoost: Int, virtualizer: Int, loudnessMb: Int, reverbPreset: Int) =
         dataStore.setAudioDspEffects(bassBoost, virtualizer, loudnessMb, reverbPreset)
+    override suspend fun setYtdlpDownloadDir(path: String) =
+        dataStore.setYtdlpDownloadDir(path)
 }

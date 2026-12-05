@@ -2,6 +2,7 @@ package com.awracyber.play.presentation.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.awracyber.play.data.remote.joox.JooxDataSource
 import com.awracyber.play.domain.model.MediaItem
 import com.awracyber.play.domain.model.Resource
 import com.awracyber.play.domain.repository.LocalMediaRepository
@@ -21,22 +22,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class SearchFilterTab(val label: String, val querySuffix: String) {
-    ALL("Semua", ""),
-    SONGS("Lagu", "official audio lagu"),
-    VIDEOS("Video", "official music video"),
-    COMMUNITY_PLAYLIST("Playlist Komunitas", "playlist mix"),
-    FEATURED_PLAYLIST("Playlist Unggulan", "top playlist terbaik"),
-    ARTIST("Artis", "artist music channel"),
-    ALBUM("Album", "full album"),
-    PROFILE("Profil", "channel profile"),
-    PODCAST("Podcast", "podcast indonesia"),
-    EPISODE("Episode", "full episode podcast")
+enum class SearchPlatform(val label: String) {
+    YOUTUBE("YouTube Music"),
+    JOOX("JOOX")
 }
 
 data class SearchUiState(
     val query: String = "",
-    val selectedTab: SearchFilterTab = SearchFilterTab.ALL,
+    val selectedPlatform: SearchPlatform = SearchPlatform.YOUTUBE,
     val resultsState: Resource<List<MediaItem>> = Resource.Empty,
     val hasSearched: Boolean = false
 )
@@ -44,6 +37,7 @@ data class SearchUiState(
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val searchYouTubeUseCase: SearchYouTubeUseCase,
+    private val jooxDataSource: JooxDataSource,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val localMediaRepository: LocalMediaRepository,
     private val settingsRepository: SettingsRepository,
@@ -69,9 +63,10 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    fun selectTab(tab: SearchFilterTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
-        if (_uiState.value.query.isNotBlank()) {
+    fun selectPlatform(platform: SearchPlatform) {
+        if (_uiState.value.selectedPlatform == platform) return
+        _uiState.update { it.copy(selectedPlatform = platform) }
+        if (_uiState.value.query.isNotBlank() && _uiState.value.hasSearched) {
             submitSearch()
         }
     }
@@ -79,8 +74,7 @@ class SearchViewModel @Inject constructor(
     fun submitSearch(overrideQuery: String? = null) {
         val raw = (overrideQuery ?: _uiState.value.query).trim()
         if (raw.isEmpty()) return
-        val suffix = _uiState.value.selectedTab.querySuffix
-        val finalQuery = if (suffix.isNotBlank()) "$raw $suffix" else raw
+        val platform = _uiState.value.selectedPlatform
         _uiState.update { it.copy(query = raw, hasSearched = true, resultsState = Resource.Loading) }
 
         viewModelScope.launch {
@@ -89,8 +83,24 @@ class SearchViewModel @Inject constructor(
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            searchYouTubeUseCase(finalQuery).collect { res ->
-                _uiState.update { it.copy(resultsState = res) }
+            if (platform == SearchPlatform.YOUTUBE) {
+                searchYouTubeUseCase(raw).collect { res ->
+                    _uiState.update { it.copy(resultsState = res) }
+                }
+            } else {
+                runCatching { jooxDataSource.search(raw) }
+                    .onSuccess { list ->
+                        if (list.isEmpty()) {
+                            _uiState.update { it.copy(resultsState = Resource.Empty) }
+                        } else {
+                            _uiState.update { it.copy(resultsState = Resource.Success(list)) }
+                        }
+                    }
+                    .onFailure { err ->
+                        _uiState.update {
+                            it.copy(resultsState = Resource.Error(err.localizedMessage ?: "Gagal mencari di JOOX", err))
+                        }
+                    }
             }
         }
     }

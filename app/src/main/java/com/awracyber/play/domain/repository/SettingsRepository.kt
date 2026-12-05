@@ -2,6 +2,11 @@ package com.awracyber.play.domain.repository
 
 import kotlinx.coroutines.flow.Flow
 
+data class CustomEqPresetData(
+    val name: String,
+    val bandsDb: List<Int>
+)
+
 data class UserSettings(
     val defaultPlaybackSpeed: Float = 1.0f,
     val wifiOnlyScraper: Boolean = false,
@@ -12,6 +17,7 @@ data class UserSettings(
     val eqEnabled: Boolean = false,
     val eqPresetName: String = "Flat",
     val eqBandLevelsDb: List<Int> = List(10) { 0 },
+    val savedCustomEqPresets: List<CustomEqPresetData> = emptyList(),
     val youtubeLoggedIn: Boolean = false,
     val youtubeCookie: String = "",
     val jooxLoggedIn: Boolean = false,
@@ -21,7 +27,9 @@ data class UserSettings(
     val loudnessGainMb: Int = 0,
     val reverbPreset: Int = 0,
     val youtubeApiKey: String = "",
-    val recentSearches: List<String> = emptyList()
+    val recentSearches: List<String> = emptyList(),
+    val ytdlpDownloadDir: String = "",
+    val ytdlpFolderPromptShown: Boolean = false
 )
 
 interface SettingsRepository {
@@ -36,6 +44,8 @@ interface SettingsRepository {
     suspend fun clearMusicFolderUris()
     suspend fun setEqEnabled(enabled: Boolean)
     suspend fun setEqPreset(presetName: String, bandLevelsDb: List<Int>)
+    suspend fun saveCustomEqPreset(name: String, bandLevelsDb: List<Int>)
+    suspend fun deleteCustomEqPreset(name: String)
     suspend fun setYouTubeAuth(loggedIn: Boolean, cookie: String)
     suspend fun setYouTubeApiKey(apiKey: String)
     suspend fun addSearchHistory(query: String)
@@ -43,4 +53,5 @@ interface SettingsRepository {
     suspend fun clearSearchHistory()
     suspend fun setJooxAuth(loggedIn: Boolean, cookie: String)
     suspend fun setAudioDspEffects(bassBoost: Int, virtualizer: Int, loudnessMb: Int, reverbPreset: Int)
+    suspend fun setYtdlpDownloadDir(path: String)
 }

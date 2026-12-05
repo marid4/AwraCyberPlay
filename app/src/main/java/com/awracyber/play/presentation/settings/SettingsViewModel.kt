@@ -77,6 +77,19 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun saveCustomEqPreset(name: String) {
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            settingsRepository.saveCustomEqPreset(name, settings.value.eqBandLevelsDb)
+        }
+    }
+
+    fun deleteCustomEqPreset(name: String) {
+        viewModelScope.launch {
+            settingsRepository.deleteCustomEqPreset(name)
+        }
+    }
+
     fun updateEqBand(index: Int, dbValue: Int) {
         val updated = settings.value.eqBandLevelsDb.toMutableList()
         if (index in updated.indices) {

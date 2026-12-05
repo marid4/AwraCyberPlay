@@ -27,7 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -92,6 +94,7 @@ fun SettingsScreen(
     var cacheClearedMsg by remember { mutableStateOf(false) }
     var activeAuthProvider by remember { mutableStateOf<AuthProvider?>(null) }
     var showLacunaEditor by remember { mutableStateOf(false) }
+    var showSavePresetDialog by remember { mutableStateOf(false) }
 
     val folderPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -446,10 +449,35 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
+                        // Saved Custom Manual Presets + Built-in 15 Presets
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 2.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            items(settings.savedCustomEqPresets) { custom ->
+                                val selected = settings.eqPresetName == custom.name
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        viewModel.selectEqPreset(
+                                            com.awracyber.play.presentation.player.EqPreset(custom.name, custom.bandsDb)
+                                        )
+                                    },
+                                    label = { Text("★ ${custom.name}") },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = NeonCyan.copy(alpha = 0.28f),
+                                        selectedLabelColor = NeonCyan,
+                                        containerColor = CyberSurfaceElevated,
+                                        labelColor = TextPrimary
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selected,
+                                        borderColor = NeonPurple,
+                                        selectedBorderColor = NeonCyan
+                                    )
+                                )
+                            }
                             items(viewModel.eqPresets) { preset ->
                                 val selected = settings.eqPresetName == preset.name
                                 FilterChip(
@@ -472,7 +500,26 @@ fun SettingsScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { showSavePresetDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                            ) {
+                                Text("Simpan Preset Manual", color = TextPrimary)
+                            }
+                            val isCurrentCustom = settings.savedCustomEqPresets.any { it.name == settings.eqPresetName }
+                            if (isCurrentCustom) {
+                                Button(
+                                    onClick = { viewModel.deleteCustomEqPreset(settings.eqPresetName) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberPink)
+                                ) {
+                                    Text("Hapus Preset", color = TextPrimary)
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         viewModel.eqBandLabels.forEachIndexed { index, label ->
                             val db = settings.eqBandLevelsDb.getOrElse(index) { 0 }
@@ -615,6 +662,41 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showSavePresetDialog) {
+        var presetNameInput by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSavePresetDialog = false },
+            containerColor = CyberSurface,
+            title = { Text("Simpan Preset Equalizer", color = TextPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = presetNameInput,
+                    onValueChange = { presetNameInput = it },
+                    label = { Text("Nama Preset Manual") },
+                    placeholder = { Text("Contoh: Bass Mobil / Headset") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.saveCustomEqPreset(presetNameInput)
+                        showSavePresetDialog = false
+                        Toast.makeText(context, "Preset '$presetNameInput' disimpan", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                ) {
+                    Text("Simpan", color = CyberBackground, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSavePresetDialog = false }) {
+                    Text("Batal", color = TextSecondary)
+                }
+            }
+        )
     }
 
     if (showLacunaEditor) {
