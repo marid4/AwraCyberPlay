@@ -1,5 +1,6 @@
 package com.awracyber.play.presentation.navigation
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background

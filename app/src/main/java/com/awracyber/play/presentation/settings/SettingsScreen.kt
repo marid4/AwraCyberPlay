@@ -1,5 +1,6 @@
 package com.awracyber.play.presentation.settings
 
+import androidx.compose.material3.MaterialTheme
 import android.content.Intent
 import android.net.Uri
 import android.webkit.CookieManager

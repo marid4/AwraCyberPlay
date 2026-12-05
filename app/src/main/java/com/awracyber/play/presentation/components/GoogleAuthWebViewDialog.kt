@@ -1,5 +1,6 @@
 package com.awracyber.play.presentation.components
 
+import androidx.compose.material3.MaterialTheme
 import android.annotation.SuppressLint
 import android.view.ViewGroup
 import android.webkit.CookieManager

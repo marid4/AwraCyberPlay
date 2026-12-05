@@ -1,5 +1,6 @@
 package com.awracyber.play.presentation.player
 
+import androidx.compose.material3.MaterialTheme
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
