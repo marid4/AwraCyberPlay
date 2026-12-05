@@ -98,6 +98,10 @@ class YouTubeHtmlParser @Inject constructor(
             ?.get("watchEndpoint")?.jsonObject
             ?.get("videoId")?.jsonPrimitive?.content ?: return null
         val title = extractText(obj["title"]) ?: return null
+        if (title.equals("[Deleted video]", ignoreCase = true) ||
+            title.equals("[Private video]", ignoreCase = true) ||
+            title.contains("Video unavailable", ignoreCase = true)
+        ) return null
         val subtitle = extractText(obj["subtitle"]) ?: "YouTube Music"
         val thumb = obj["thumbnailRenderer"]?.jsonObject
             ?.get("musicThumbnailRenderer")?.jsonObject
@@ -205,6 +209,10 @@ class YouTubeHtmlParser @Inject constructor(
     private fun parseRenderer(obj: JsonObject, category: String): YouTubeVideoDto? {
         val videoId = obj["videoId"]?.jsonPrimitive?.content ?: return null
         val title = extractText(obj["title"]) ?: return null
+        if (title.equals("[Deleted video]", ignoreCase = true) ||
+            title.equals("[Private video]", ignoreCase = true) ||
+            title.contains("Video unavailable", ignoreCase = true)
+        ) return null
         val channel = extractText(obj["ownerText"])
             ?: extractText(obj["longBylineText"])
             ?: extractText(obj["shortBylineText"])
