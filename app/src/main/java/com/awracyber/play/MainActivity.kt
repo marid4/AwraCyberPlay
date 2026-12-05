@@ -110,7 +110,13 @@ class MainActivity : ComponentActivity() {
                 AwraMainShell(
                     playbackManager = playbackManager,
                     isInPipMode = isInPipMode,
-                    onEnterPip = { enterVideoPip() }
+                    onEnterPip = { enterVideoPip() },
+                    onExitApp = {
+                        playbackManager.pause()
+                        stopService(Intent(this@MainActivity, com.awracyber.play.presentation.player.service.FloatingLyricsService::class.java))
+                        stopService(Intent(this@MainActivity, com.awracyber.play.presentation.player.service.AwraMediaSessionService::class.java))
+                        finishAndRemoveTask()
+                    }
                 )
 
                 CyberSplashOverlay(

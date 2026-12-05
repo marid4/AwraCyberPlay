@@ -192,7 +192,7 @@ fun CyberSplashOverlay(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "NexSpinning",
+                    text = "NexSpin",
                     style = MaterialTheme.typography.displaySmall,
                     color = TextPrimary,
                     fontWeight = FontWeight.ExtraBold

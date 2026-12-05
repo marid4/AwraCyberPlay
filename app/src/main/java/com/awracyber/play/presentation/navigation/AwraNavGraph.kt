@@ -24,7 +24,12 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lyrics
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -35,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -81,7 +87,8 @@ sealed class AwraRoute(val route: String, val label: String, val icon: ImageVect
 fun AwraMainShell(
     playbackManager: PlaybackManager,
     isInPipMode: Boolean,
-    onEnterPip: () -> Unit
+    onEnterPip: () -> Unit,
+    onExitApp: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -90,6 +97,7 @@ fun AwraMainShell(
 
     val bottomItems = listOf(AwraRoute.Home, AwraRoute.Library, AwraRoute.Ytdlp, AwraRoute.Search, AwraRoute.Settings)
     val showChrome = !isInPipMode && currentRoute != AwraRoute.Player.route
+    var showExitDialog by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -123,7 +131,14 @@ fun AwraMainShell(
                                     icon = {
                                         dest.icon?.let { Icon(it, contentDescription = dest.label) }
                                     },
-                                    label = { Text(dest.label) },
+                                    label = {
+                                        Text(
+                                            text = dest.label,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
                                     colors = NavigationBarItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.primary,
                                         selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -133,6 +148,28 @@ fun AwraMainShell(
                                     )
                                 )
                             }
+                            NavigationBarItem(
+                                selected = false,
+                                onClick = { showExitDialog = true },
+                                icon = {
+                                    Icon(
+                                        imageVector = Icons.Default.PowerSettingsNew,
+                                        contentDescription = "Exit"
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = "Exit",
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    unselectedIconColor = MaterialTheme.colorScheme.error,
+                                    unselectedTextColor = MaterialTheme.colorScheme.error
+                                )
+                            )
                         }
                     }
                 }
@@ -184,5 +221,40 @@ fun AwraMainShell(
             }
         }
 
+        if (showExitDialog) {
+            AlertDialog(
+                onDismissRequest = { showExitDialog = false },
+                containerColor = MaterialTheme.colorScheme.surface,
+                title = {
+                    Text(
+                        text = "Keluar dari NexSpin?",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Pemutaran audio/video dan layanan latar belakang akan dihentikan. Yakin ingin menutup aplikasi?",
+                        color = TextPrimary
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showExitDialog = false
+                            onExitApp()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text("Keluar", color = TextPrimary)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showExitDialog = false }) {
+                        Text("Batal", color = TextSecondary)
+                    }
+                }
+            )
+        }
     }
 }
