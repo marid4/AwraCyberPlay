@@ -69,14 +69,14 @@ jobs:
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AwraCyberPlay-debug-apk
+          name: NexSpin-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
       - name: Upload Signed Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AwraCyberPlay-release-signed-apk
+          name: NexSpin-release-signed-apk
           path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
 
@@ -95,20 +95,36 @@ jobs:
       - name: Download Signed Release APK
         uses: actions/download-artifact@v4
         with:
-          name: AwraCyberPlay-release-signed-apk
+          name: NexSpin-release-signed-apk
           path: release-apks
 
       - name: Rename Signed APK with Version Tag
         run: |
           APK_SRC=$(ls release-apks/*.apk | head -n1)
-          cp "$APK_SRC" "release-apks/AwraCyberPlay-${{ needs.build.outputs.release_tag }}-signed.apk"
+          cp "$APK_SRC" "release-apks/NexSpin-${{ needs.build.outputs.release_tag }}-signed.apk"
+
+      - name: Build Release Changelog
+        id: notes
+        run: |
+          COMMIT_MSG=$(git log -1 --pretty=%B)
+          {
+            echo "notes<<EOF"
+            echo "### Pembaruan NexSpin ${{ needs.build.outputs.release_tag }}"
+            echo ""
+            echo "**Perubahan terbaru:**"
+            echo "- ${COMMIT_MSG}"
+            echo ""
+            echo "**Fitur utama:** Glass Mode 3 Tema Warna, YouTube Music & JOOX Indonesia, Equalizer 10-Band + Hi-Fi DSP, Auto Lyric + Floating Lyric 3 Baris, YTDLP Playlist/Mix."
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.build.outputs.release_tag }}
-          name: AwraCyberPlay ${{ needs.build.outputs.release_tag }}
-          files: release-apks/AwraCyberPlay-*-signed.apk
+          name: NexSpin ${{ needs.build.outputs.release_tag }}
+          body: ${{ steps.notes.outputs.notes }}
+          files: release-apks/NexSpin-*-signed.apk
           overwrite_files: true
           make_latest: true
           generate_release_notes: true
