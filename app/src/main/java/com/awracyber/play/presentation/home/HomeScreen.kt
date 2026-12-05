@@ -21,7 +21,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.filled.Radio
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -184,39 +189,84 @@ fun HomeScreen(
         }
 
         if (isJoox) {
-            // JOOX Indonesia Tabs (Discover, Top Charts, Radio, Karaoke, Playlist)
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Authentic JOOX Indonesia Search Pill Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(CyberSurfaceElevated)
+                    .border(1.dp, jooxGreen.copy(alpha = 0.4f), RoundedCornerShape(24.dp))
+                    .clickable(onClick = onNavigateToSearch)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items(JooxTab.entries) { tab ->
-                    val selected = state.selectedJooxTab == tab
-                    FilterChip(
-                        selected = selected,
-                        onClick = { viewModel.selectJooxTab(tab) },
-                        label = {
-                            Text(
-                                text = tab.label,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                Icon(Icons.Default.Search, contentDescription = null, tint = jooxGreen, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Cari lagu, artis, karaoke, atau playlist JOOX...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // JOOX 5 Circular Shortcut Icons Row (Chart, Radio, Karaoke, New, Playlist)
+            val shortcutIcons = listOf(
+                Triple(JooxTab.CHARTS, Icons.Default.Equalizer, "Charts"),
+                Triple(JooxTab.RADIO, Icons.Default.Radio, "Radio"),
+                Triple(JooxTab.KARAOKE, Icons.Default.Mic, "Karaoke"),
+                Triple(JooxTab.DISCOVER, Icons.Default.Album, "New"),
+                Triple(JooxTab.PLAYLIST, Icons.Default.QueueMusic, "Playlist")
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                shortcutIcons.forEach { (tab, icon, label) ->
+                    val active = state.selectedJooxTab == tab
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.clickable { viewModel.selectJooxTab(tab) }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (active) jooxGreen.copy(alpha = 0.25f) else CyberSurfaceElevated
+                                )
+                                .border(
+                                    1.5.dp,
+                                    if (active) jooxGreen else CyberSurfaceBorder,
+                                    CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = label,
+                                tint = if (active) jooxGreen else TextPrimary,
+                                modifier = Modifier.size(22.dp)
                             )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = jooxGreen,
-                            selectedLabelColor = CyberBackground,
-                            containerColor = CyberSurfaceElevated.copy(alpha = 0.78f),
-                            labelColor = TextPrimary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = CyberSurfaceBorder,
-                            selectedBorderColor = jooxGreen
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) jooxGreen else TextSecondary,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                         )
-                    )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             when (val feed = state.jooxFeedState) {
                 is Resource.Loading -> CyberLoadingView("Memuat JOOX Indonesia...")
@@ -237,49 +287,63 @@ fun HomeScreen(
                     }
 
                     val topCharts = items
-                    val newReleases = rotateQueue(4)
-                    val radioMix = rotateQueue(8)
-                    val karaokeHits = rotateQueue(12)
+                    val editorsPicks = rotateQueue(2)
+                    val radioStations = rotateQueue(5)
+                    val newReleases = rotateQueue(7)
+                    val karaokeHits = rotateQueue(10)
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 110.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        // JOOX Indonesia Hero Banner
+                        // JOOX Indonesia Horizontal Hero Banners
                         item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(Color(0xFF00C853).copy(alpha = 0.28f), CyberSurfaceElevated)
-                                        )
-                                    )
-                                    .border(1.dp, jooxGreen.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                                    .padding(16.dp)
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("JOOX INDONESIA", style = MaterialTheme.typography.labelSmall, color = jooxGreen, fontWeight = FontWeight.Bold)
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text("Top 100 Lagu Indonesia", style = MaterialTheme.typography.titleLarge, color = TextPrimary, fontWeight = FontWeight.Bold)
-                                        Text("Antrean putar penuh tanpa batas • ${items.size} lagu", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Button(
-                                        onClick = { playAll(items) },
-                                        colors = ButtonDefaults.buttonColors(containerColor = jooxGreen)
+                                items(
+                                    listOf(
+                                        Triple("JOOX TOP 50 INDONESIA", "Hits Paling Banyak Diputar Hari Ini", topCharts),
+                                        Triple("GALAU MALAM MINGGU", "Lagu Sedih & Akustik Indonesia", editorsPicks),
+                                        Triple("KARAOKE BARENG", "Nyanyi Lagu Populer dengan Lirik", karaokeHits)
+                                    )
+                                ) { (tag, headline, queue) ->
+                                    Box(
+                                        modifier = Modifier
+                                            .width(295.dp)
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color(0xFF00C853).copy(alpha = 0.28f), CyberSurfaceElevated)
+                                                )
+                                            )
+                                            .border(1.dp, jooxGreen.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                            .clickable { playAll(queue) }
+                                            .padding(16.dp)
                                     ) {
-                                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = CyberBackground)
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Putar semua", color = CyberBackground, fontWeight = FontWeight.Bold)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(tag, style = MaterialTheme.typography.labelSmall, color = jooxGreen, fontWeight = FontWeight.Bold)
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Text(headline, style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold, maxLines = 2)
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .clip(CircleShape)
+                                                    .background(jooxGreen),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(Icons.Default.PlayArrow, contentDescription = "Putar", tint = CyberBackground)
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -297,11 +361,11 @@ fun HomeScreen(
                             }
                         }
 
-                        // JOOX Top Charts Ranked Columns (Unlimited queue)
+                        // JOOX Top Charts Ranked Columns
                         item {
                             SectionHeaderWithPlayAll(
                                 subtitle = "TANGGA LAGU INDONESIA",
-                                title = "JOOX Top Charts",
+                                title = "Top Charts Indonesia",
                                 onPlayAll = { playAll(topCharts) }
                             )
                             Spacer(modifier = Modifier.height(10.dp))
@@ -327,29 +391,80 @@ fun HomeScreen(
                             }
                         }
 
-                        // Rilis Baru Indonesia
+                        // JOOX Circular Radio Stations
+                        item {
+                            SectionHeaderWithPlayAll(
+                                subtitle = "STASIUN MUSIK",
+                                title = "JOOX Radio",
+                                onPlayAll = { playAll(radioStations) }
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            LazyRow(
+                                contentPadding = PaddingValues(horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                items(radioStations) { item ->
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        modifier = Modifier
+                                            .width(108.dp)
+                                            .clickable { playListItem(item, radioStations) }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(100.dp)
+                                                .clip(CircleShape)
+                                                .background(CyberSurface)
+                                                .border(2.dp, jooxGreen.copy(alpha = 0.65f), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (!item.thumbnailUrl.isNullOrBlank()) {
+                                                AsyncImage(
+                                                    model = item.thumbnailUrl,
+                                                    contentDescription = item.title,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            } else {
+                                                Icon(Icons.Default.Radio, contentDescription = null, tint = jooxGreen, modifier = Modifier.size(34.dp))
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = item.artistOrChannel,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Editor's Picks Playlists
+                        item {
+                            SquareCarouselSection(
+                                subtitle = "PILIHAN EDITOR",
+                                title = "Playlist Pilihan Indonesia",
+                                sectionItems = editorsPicks,
+                                onPlayAll = { playAll(editorsPicks) },
+                                onItemClick = { playListItem(it, editorsPicks) }
+                            )
+                        }
+
+                        // New Releases Indonesia
                         item {
                             SquareCarouselSection(
                                 subtitle = "RILIS BARU",
-                                title = "Rilis Baru Indonesia",
+                                title = "New Releases Indonesia",
                                 sectionItems = newReleases,
                                 onPlayAll = { playAll(newReleases) },
                                 onItemClick = { playListItem(it, newReleases) }
                             )
                         }
 
-                        // JOOX Radio & Mix
-                        item {
-                            SquareCarouselSection(
-                                subtitle = "JOOX RADIO",
-                                title = "Mix & Radio Pilihan",
-                                sectionItems = radioMix,
-                                onPlayAll = { playAll(radioMix) },
-                                onItemClick = { playListItem(it, radioMix) }
-                            )
-                        }
-
-                        // JOOX Karaoke Hits
+                        // Karaoke Hits
                         item {
                             SquareCarouselSection(
                                 subtitle = "NYANYI BARENG LIRIK",
@@ -440,11 +555,19 @@ fun HomeScreen(
 
                 val forgottenFavorites = favorites.reversed().ifEmpty { rotateFullQueue(0) }
                 val similarTo = rotateFullQueue(2)
-                val mixSongs = rotateFullQueue(4)
-                val compilations = rotateFullQueue(6)
-                val popPicks = rotateFullQueue(1)
+                val realPlaylistsAndMixes = items.filter {
+                    it.videoId == null ||
+                        it.durationText.contains("MIX", ignoreCase = true) ||
+                        it.durationText.contains("PLAYLIST", ignoreCase = true) ||
+                        it.category?.contains("Mix", ignoreCase = true) == true ||
+                        it.category?.contains("Playlist", ignoreCase = true) == true
+                }
+                val songOnlyItems = items.filter { !it.videoId.isNullOrBlank() }.ifEmpty { items }
+                val mixSongs = realPlaylistsAndMixes.ifEmpty { rotateFullQueue(4) }
+                val compilations = (realPlaylistsAndMixes.reversed() + songOnlyItems).distinctBy { it.id }
+                val popPicks = songOnlyItems
                 val videoForYou = rotateFullQueue(3)
-                val communityTrending = rotateFullQueue(5)
+                val communityTrending = (realPlaylistsAndMixes + rotateFullQueue(5)).distinctBy { it.id }
                 val rockIndo = rotateFullQueue(7)
                 val quickPicks = rotateFullQueue(0)
                 val albumsForYou = rotateFullQueue(8)

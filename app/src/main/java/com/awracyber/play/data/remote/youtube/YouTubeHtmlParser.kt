@@ -14,40 +14,49 @@ import javax.inject.Inject
 class YouTubeHtmlParser @Inject constructor(
     private val json: Json
 ) {
-    fun parseMusicItemsFromJson(jsonText: String, category: String): List<YouTubeVideoDto> {
+    fun parseMusicItemsFromJson(jsonText: String, defaultCategory: String): List<YouTubeVideoDto> {
         val root = runCatching { json.parseToJsonElement(jsonText) }.getOrNull() ?: return emptyList()
         val results = mutableListOf<YouTubeVideoDto>()
         val seenIds = mutableSetOf<String>()
-        collectMusicRenderers(root, category, seenIds, results)
+        collectMusicRenderers(root, defaultCategory, seenIds, results)
         return results
     }
 
     private fun collectMusicRenderers(
         element: JsonElement,
-        category: String,
+        currentShelfTitle: String,
         seenIds: MutableSet<String>,
         out: MutableList<YouTubeVideoDto>
     ) {
         if (out.size >= 250) return
         when (element) {
             is JsonObject -> {
+                // Capture real YouTube Music shelf title if present
+                val shelfTitle = element["musicCarouselShelfRenderer"]?.jsonObject
+                    ?.get("header")?.jsonObject
+                    ?.get("musicCarouselShelfBasicHeaderRenderer")?.jsonObject
+                    ?.get("title")?.let { extractText(it) }
+                    ?: element["musicShelfRenderer"]?.jsonObject
+                        ?.get("title")?.let { extractText(it) }
+                    ?: currentShelfTitle
+
                 element["musicResponsiveListItemRenderer"]?.jsonObject?.let { r ->
-                    parseMusicResponsiveRenderer(r, category)?.let { dto ->
+                    parseMusicResponsiveRenderer(r, shelfTitle)?.let { dto ->
                         if (seenIds.add(dto.videoId)) out.add(dto)
                     }
                 }
                 element["musicTwoRowItemRenderer"]?.jsonObject?.let { r ->
-                    parseMusicTwoRowRenderer(r, category)?.let { dto ->
+                    parseMusicTwoRowRenderer(r, shelfTitle)?.let { dto ->
                         if (seenIds.add(dto.videoId)) out.add(dto)
                     }
                 }
                 for ((_, value) in element) {
-                    collectMusicRenderers(value, category, seenIds, out)
+                    collectMusicRenderers(value, shelfTitle, seenIds, out)
                 }
             }
             is JsonArray -> {
                 for (item in element) {
-                    collectMusicRenderers(item, category, seenIds, out)
+                    collectMusicRenderers(item, currentShelfTitle, seenIds, out)
                 }
             }
             else -> Unit
@@ -55,20 +64,29 @@ class YouTubeHtmlParser @Inject constructor(
     }
 
     private fun parseMusicResponsiveRenderer(obj: JsonObject, category: String): YouTubeVideoDto? {
+        val watchEp = obj["overlay"]?.jsonObject
+            ?.get("musicItemThumbnailOverlayRenderer")?.jsonObject
+            ?.get("content")?.jsonObject
+            ?.get("musicPlayButtonRenderer")?.jsonObject
+            ?.get("playNavigationEndpoint")?.jsonObject
+            ?.get("watchEndpoint")?.jsonObject
+
         val videoId = obj["playlistItemData"]?.jsonObject?.get("videoId")?.jsonPrimitive?.content
-            ?: obj["overlay"]?.jsonObject
-                ?.get("musicItemThumbnailOverlayRenderer")?.jsonObject
-                ?.get("content")?.jsonObject
-                ?.get("musicPlayButtonRenderer")?.jsonObject
-                ?.get("playNavigationEndpoint")?.jsonObject
-                ?.get("watchEndpoint")?.jsonObject
-                ?.get("videoId")?.jsonPrimitive?.content
-            ?: return null
+            ?: watchEp?.get("videoId")?.jsonPrimitive?.content
+
+        val playlistId = watchEp?.get("playlistId")?.jsonPrimitive?.content
+            ?: obj["navigationEndpoint"]?.jsonObject?.get("watchPlaylistEndpoint")?.jsonObject?.get("playlistId")?.jsonPrimitive?.content
+            ?: obj["navigationEndpoint"]?.jsonObject?.get("browseEndpoint")?.jsonObject?.get("browseId")?.jsonPrimitive?.content
+                ?.takeIf { it.startsWith("VL") || it.startsWith("RD") || it.startsWith("MPRE") }
+
+        val resolvedId = videoId ?: playlistId?.let { "pl_$it" } ?: return null
 
         val flexCols = obj["flexColumns"]?.jsonArray ?: return null
         val title = flexCols.getOrNull(0)?.jsonObject
             ?.get("musicResponsiveListItemFlexColumnRenderer")?.jsonObject
             ?.get("text")?.let { extractText(it) } ?: return null
+        if (isUnavailableTitle(title)) return null
+
         val subtitle = flexCols.getOrNull(1)?.jsonObject
             ?.get("musicResponsiveListItemFlexColumnRenderer")?.jsonObject
             ?.get("text")?.let { extractText(it) } ?: "YouTube Music"
@@ -79,46 +97,58 @@ class YouTubeHtmlParser @Inject constructor(
             ?.get("thumbnails")?.jsonArray
             ?.lastOrNull()?.jsonObject
             ?.get("url")?.jsonPrimitive?.content
-            ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+            ?: if (videoId != null) "https://i.ytimg.com/vi/$videoId/hqdefault.jpg" else ""
 
         return YouTubeVideoDto(
-            videoId = videoId,
+            videoId = resolvedId,
             title = title,
             channelName = subtitle,
-            durationText = "AUDIO",
+            durationText = if (videoId == null) "PLAYLIST" else "AUDIO",
             durationMs = 0L,
             thumbnailUrl = thumb,
-            viewCountText = "YouTube Music",
+            viewCountText = if (videoId == null) "Playlist / Mix" else "YouTube Music",
             category = category
         )
     }
 
     private fun parseMusicTwoRowRenderer(obj: JsonObject, category: String): YouTubeVideoDto? {
-        val videoId = obj["navigationEndpoint"]?.jsonObject
-            ?.get("watchEndpoint")?.jsonObject
-            ?.get("videoId")?.jsonPrimitive?.content ?: return null
+        val nav = obj["navigationEndpoint"]?.jsonObject
+        val overlayWatch = obj["thumbnailOverlay"]?.jsonObject
+            ?.get("musicItemThumbnailOverlayRenderer")?.jsonObject
+            ?.get("content")?.jsonObject
+            ?.get("musicPlayButtonRenderer")?.jsonObject
+            ?.get("playNavigationEndpoint")?.jsonObject
+
+        val videoId = nav?.get("watchEndpoint")?.jsonObject?.get("videoId")?.jsonPrimitive?.content
+            ?: overlayWatch?.get("watchEndpoint")?.jsonObject?.get("videoId")?.jsonPrimitive?.content
+
+        val playlistId = nav?.get("watchPlaylistEndpoint")?.jsonObject?.get("playlistId")?.jsonPrimitive?.content
+            ?: overlayWatch?.get("watchPlaylistEndpoint")?.jsonObject?.get("playlistId")?.jsonPrimitive?.content
+            ?: nav?.get("browseEndpoint")?.jsonObject?.get("browseId")?.jsonPrimitive?.content
+                ?.takeIf { it.startsWith("VL") || it.startsWith("RD") || it.startsWith("PL") || it.startsWith("OLAK") || it.startsWith("MPRE") }
+
+        val resolvedId = videoId ?: playlistId?.let { "pl_$it" } ?: return null
+
         val title = extractText(obj["title"]) ?: return null
-        if (title.equals("[Deleted video]", ignoreCase = true) ||
-            title.equals("[Private video]", ignoreCase = true) ||
-            title.contains("Video unavailable", ignoreCase = true)
-        ) return null
-        val subtitle = extractText(obj["subtitle"]) ?: "YouTube Music"
+        if (isUnavailableTitle(title)) return null
+
+        val subtitle = extractText(obj["subtitle"]) ?: if (videoId == null) "Playlist & Mix" else "YouTube Music"
         val thumb = obj["thumbnailRenderer"]?.jsonObject
             ?.get("musicThumbnailRenderer")?.jsonObject
             ?.get("thumbnail")?.jsonObject
             ?.get("thumbnails")?.jsonArray
             ?.lastOrNull()?.jsonObject
             ?.get("url")?.jsonPrimitive?.content
-            ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"
+            ?: if (videoId != null) "https://i.ytimg.com/vi/$videoId/hqdefault.jpg" else ""
 
         return YouTubeVideoDto(
-            videoId = videoId,
+            videoId = resolvedId,
             title = title,
             channelName = subtitle,
-            durationText = "MUSIC",
+            durationText = if (videoId == null) "MIX / PL" else "MUSIC",
             durationMs = 0L,
             thumbnailUrl = thumb,
-            viewCountText = "YouTube Music",
+            viewCountText = if (videoId == null) "Playlist / Mix" else "YouTube Music",
             category = category
         )
     }
@@ -209,10 +239,8 @@ class YouTubeHtmlParser @Inject constructor(
     private fun parseRenderer(obj: JsonObject, category: String): YouTubeVideoDto? {
         val videoId = obj["videoId"]?.jsonPrimitive?.content ?: return null
         val title = extractText(obj["title"]) ?: return null
-        if (title.equals("[Deleted video]", ignoreCase = true) ||
-            title.equals("[Private video]", ignoreCase = true) ||
-            title.contains("Video unavailable", ignoreCase = true)
-        ) return null
+        if (isUnavailableTitle(title)) return null
+
         val channel = extractText(obj["ownerText"])
             ?: extractText(obj["longBylineText"])
             ?: extractText(obj["shortBylineText"])
@@ -237,6 +265,11 @@ class YouTubeHtmlParser @Inject constructor(
             viewCountText = viewCountText,
             category = category
         )
+    }
+
+    private fun isUnavailableTitle(title: String): Boolean {
+        val t = title.trim().lowercase()
+        return t == "[deleted video]" || t == "[private video]" || t.contains("video unavailable")
     }
 
     private fun extractText(element: JsonElement?): String? {

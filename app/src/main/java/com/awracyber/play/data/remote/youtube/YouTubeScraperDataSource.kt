@@ -39,8 +39,10 @@ class YouTubeScraperDataSource @Inject constructor(
         val categoryLabel = if (cookie.isNotBlank()) "YouTube Music (Akun)" else "YouTube Music (Tamu)"
 
         // 2. YouTube Music Home (FEmusic_home for logged-in Google account, or FEmusic_explore for Guest)
-        val browseId = if (cookie.isNotBlank()) "FEmusic_home" else "FEmusic_explore"
-        val ytmItems = fetchYouTubeMusicBrowse(browseId, categoryLabel, cookie)
+        val browseId = "FEmusic_home"
+        val ytmHome = fetchYouTubeMusicBrowse("FEmusic_home", categoryLabel, cookie)
+        val ytmExplore = if (ytmHome.size < 25) fetchYouTubeMusicBrowse("FEmusic_explore", categoryLabel, cookie) else emptyList()
+        val ytmItems = (ytmHome + ytmExplore).distinctBy { it.id }
             .ifEmpty {
                 fetchAndParseHtml("https://www.youtube.com/feed/trending?bp=4gINGgt5dG1hX2NoYXJ0cw%3D%3D&gl=ID&hl=id", categoryLabel, cookie).first
             }

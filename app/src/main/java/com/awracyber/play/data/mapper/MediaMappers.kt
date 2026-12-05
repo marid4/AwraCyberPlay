@@ -7,20 +7,28 @@ import com.awracyber.play.data.local.db.entity.YouTubeCacheEntity
 import com.awracyber.play.data.remote.youtube.dto.YouTubeVideoDto
 import com.awracyber.play.domain.model.MediaItem
 
-fun YouTubeVideoDto.toDomain(): MediaItem = MediaItem(
-    id = "yt_$videoId",
-    title = title,
-    artistOrChannel = channelName,
-    durationMs = durationMs,
-    durationText = durationText,
-    thumbnailUrl = thumbnailUrl,
-    mediaUri = "https://www.youtube.com/watch?v=$videoId",
-    isVideo = true,
-    isRemote = true,
-    videoId = videoId,
-    viewCountText = viewCountText,
-    category = category
-)
+fun YouTubeVideoDto.toDomain(): MediaItem {
+    val isPlaylist = videoId.startsWith("pl_")
+    val cleanId = videoId.removePrefix("pl_")
+    return MediaItem(
+        id = "yt_$videoId",
+        title = title,
+        artistOrChannel = channelName,
+        durationMs = durationMs,
+        durationText = durationText,
+        thumbnailUrl = thumbnailUrl,
+        mediaUri = if (isPlaylist) {
+            "https://music.youtube.com/playlist?list=${cleanId.removePrefix("VL")}"
+        } else {
+            "https://www.youtube.com/watch?v=$videoId"
+        },
+        isVideo = !isPlaylist,
+        isRemote = true,
+        videoId = if (isPlaylist) null else videoId,
+        viewCountText = viewCountText,
+        category = category
+    )
+}
 
 fun MediaItem.toCacheEntity(cacheKey: String, nowMs: Long): YouTubeCacheEntity = YouTubeCacheEntity(
     cacheKey = cacheKey,

@@ -30,8 +30,10 @@ class JooxScraperDataSource @Inject constructor(
     override suspend fun getIndonesiaCharts(): List<MediaItem> = withContext(Dispatchers.IO) {
         val cookie = prefs.settingsFlow.first().let { if (it.jooxLoggedIn) it.jooxCookie else "" }
 
-        // 1. JOOX Indonesia OpenAPI / Charts (country=id, lang=id)
-        val jooxItems = scrapeJooxCharts("https://api-jooxtt.sanook.com/openjoox/v2/charts?country=id&lang=id", cookie)
+        // 1. JOOX Indonesia Discover + Charts (country=id, lang=id)
+        val discoverItems = scrapeJooxCharts("https://api-jooxtt.sanook.com/openjoox/v2/discover?country=id&lang=id", cookie)
+        val chartItems = scrapeJooxCharts("https://api-jooxtt.sanook.com/openjoox/v2/charts?country=id&lang=id", cookie)
+        val jooxItems = (discoverItems + chartItems).distinctBy { it.id }
             .ifEmpty { scrapeJooxWeb("https://www.joox.com/id", cookie) }
             .ifEmpty { searchItunesIndonesia("lagu indonesia populer hits") }
 

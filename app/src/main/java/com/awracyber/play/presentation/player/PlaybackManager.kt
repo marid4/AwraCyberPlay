@@ -203,6 +203,41 @@ class PlaybackManager @Inject constructor(
 
             extractJob?.cancel()
 
+            if (effectiveItem.mediaUri.contains("music.youtube.com/playlist?list=")) {
+                val listId = effectiveItem.mediaUri.substringAfter("list=").substringBefore("&")
+                _controllerFlow.value?.pause()
+                _uiState.update {
+                    it.copy(
+                        currentItem = effectiveItem,
+                        queue = normalizedQueue,
+                        currentIndex = startIndex,
+                        isPlaying = false,
+                        isBuffering = true,
+                        isExtractingStream = true,
+                        useEmbedFallback = false,
+                        errorMessage = null
+                    )
+                }
+                extractJob = scope.launch {
+                    val tracks = runCatching {
+                        youTubeDataSource.search("${effectiveItem.title} ${effectiveItem.artistOrChannel}")
+                    }.getOrElse { emptyList() }
+                    val playableTracks = tracks.filter { !it.videoId.isNullOrBlank() }
+                    if (playableTracks.isNotEmpty()) {
+                        playMedia(playableTracks.first(), playableTracks)
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isExtractingStream = false,
+                                isBuffering = false,
+                                errorMessage = "Playlist $listId tidak memiliki lagu yang dapat diputar."
+                            )
+                        }
+                    }
+                }
+                return@launch
+            }
+
             if (effectiveItem.mediaUri.startsWith("joox_query://")) {
                 val query = effectiveItem.mediaUri.removePrefix("joox_query://")
                     .ifBlank { "${effectiveItem.artistOrChannel} ${effectiveItem.title}" }
