@@ -516,7 +516,7 @@ fun HomeScreen(
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = TextPrimary,
                         selectedLabelColor = CyberBackground,
-                        containerColor = MaterialTheme.colorScheme.surfaceElevated.copy(alpha = 0.78f),
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
                         labelColor = TextPrimary
                     ),
                     border = FilterChipDefaults.filterChipBorder(

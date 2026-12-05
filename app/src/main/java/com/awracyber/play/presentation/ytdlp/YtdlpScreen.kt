@@ -161,7 +161,7 @@ fun YtdlpScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
                             selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             labelColor = TextSecondary
                         )
                     )
@@ -182,7 +182,7 @@ fun YtdlpScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = NeonPurple.copy(alpha = 0.25f),
                             selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             labelColor = TextSecondary
                         )
                     )
@@ -195,7 +195,7 @@ fun YtdlpScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = NeonPurple.copy(alpha = 0.25f),
                             selectedLabelColor = MaterialTheme.colorScheme.primary,
-                            containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             labelColor = TextSecondary
                         )
                     )
@@ -209,7 +209,7 @@ fun YtdlpScreen(
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = NeonCyan.copy(alpha = 0.22f),
                                 selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                 labelColor = TextSecondary
                             )
                         )
@@ -223,7 +223,7 @@ fun YtdlpScreen(
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = NeonCyan.copy(alpha = 0.22f),
                                 selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                 labelColor = TextSecondary
                             )
                         )

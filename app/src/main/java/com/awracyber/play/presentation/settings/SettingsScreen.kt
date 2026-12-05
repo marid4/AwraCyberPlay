@@ -178,7 +178,7 @@ fun SettingsScreen(
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = theme.primary.copy(alpha = 0.25f),
                                         selectedLabelColor = theme.primary,
-                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                         labelColor = TextSecondary
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
@@ -441,7 +441,7 @@ fun SettingsScreen(
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
                                         selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                         labelColor = TextSecondary
                                     )
                                 )
@@ -502,7 +502,7 @@ fun SettingsScreen(
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = NeonCyan.copy(alpha = 0.28f),
                                         selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                         labelColor = TextPrimary
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
@@ -522,7 +522,7 @@ fun SettingsScreen(
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
                                         selectedLabelColor = MaterialTheme.colorScheme.primary,
-                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                                         labelColor = TextSecondary
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
