@@ -1,6 +1,7 @@
 package com.awracyber.play.data.remote.ytdlp
 
 import android.content.Context
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Environment
 import com.awracyber.play.domain.model.MediaItem
@@ -14,6 +15,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,7 +27,7 @@ import javax.inject.Singleton
 enum class YtdlpDownloadMode(val label: String) {
     SINGLE("Single"),
     PLAYLIST("Playlist"),
-    MIX("Mix (25)")
+    MIX("Mix Video")
 }
 
 data class YtdlpVideoInfo(
@@ -32,9 +38,19 @@ data class YtdlpVideoInfo(
     val thumbnailUrl: String?
 )
 
+data class YtdlpPlaylistEntry(
+    val index: Int,
+    val id: String,
+    val title: String,
+    val url: String,
+    val durationSec: Long,
+    val thumbnailUrl: String? = null
+)
+
 @Singleton
 class YtdlpManager @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val json: Json
 ) {
     @Volatile
     private var initialized = false
@@ -79,19 +95,21 @@ class YtdlpManager @Inject constructor(
     suspend fun listDownloadedFiles(): List<MediaItem> = withContext(Dispatchers.IO) {
         runCatching {
             val dir = getOutputDirectory()
+            val thumbCacheDir = File(context.cacheDir, "ytdl_thumbs").apply { mkdirs() }
             val files = dir.listFiles()?.filter {
                 it.isFile && it.extension.lowercase() in setOf("mp4", "mkv", "webm", "mp3", "m4a", "aac", "ogg")
             }?.sortedByDescending { it.lastModified() }.orEmpty()
 
             files.map { file ->
                 val isVideo = file.extension.lowercase() in setOf("mp4", "mkv", "webm")
+                val thumbUri = resolveThumbnailUri(file, isVideo, thumbCacheDir)
                 MediaItem(
                     id = "ytdl_${file.absolutePath.hashCode()}",
                     title = file.nameWithoutExtension,
                     artistOrChannel = "Unduhan YTDLP",
                     durationMs = 0L,
                     durationText = file.extension.uppercase(),
-                    thumbnailUrl = null,
+                    thumbnailUrl = thumbUri,
                     mediaUri = Uri.fromFile(file).toString(),
                     isVideo = isVideo,
                     isRemote = false,
@@ -101,6 +119,31 @@ class YtdlpManager @Inject constructor(
                 )
             }
         }.getOrElse { emptyList() }
+    }
+
+    private fun resolveThumbnailUri(file: File, isVideo: Boolean, cacheDir: File): String? {
+        if (isVideo) {
+            // Coil / VideoFrameDecoder or sidecar jpg
+            val sidecarJpg = File(file.parentFile, "${file.nameWithoutExtension}.jpg")
+            if (sidecarJpg.exists()) return Uri.fromFile(sidecarJpg).toString()
+            return Uri.fromFile(file).toString()
+        }
+        val cachedThumb = File(cacheDir, "${file.absolutePath.hashCode()}.jpg")
+        if (cachedThumb.exists() && cachedThumb.length() > 0L) {
+            return Uri.fromFile(cachedThumb).toString()
+        }
+        return runCatching {
+            val mmr = MediaMetadataRetriever()
+            mmr.setDataSource(file.absolutePath)
+            val art = mmr.embeddedPicture
+            mmr.release()
+            if (art != null && art.isNotEmpty()) {
+                cachedThumb.writeBytes(art)
+                Uri.fromFile(cachedThumb).toString()
+            } else {
+                null
+            }
+        }.getOrNull()
     }
 
     suspend fun updateBinary(): Result<String> = withContext(Dispatchers.IO) {
@@ -143,6 +186,83 @@ class YtdlpManager @Inject constructor(
         }
     }
 
+    suspend fun fetchPlaylistEntries(url: String, mode: YtdlpDownloadMode): Result<List<YtdlpPlaylistEntry>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                ensureInit()
+                val req = YoutubeDLRequest(url.trim()).apply {
+                    addOption("--flat-playlist")
+                    addOption("--dump-single-json")
+                    addOption("--yes-playlist")
+                    addOption("--ignore-errors")
+                    if (mode == YtdlpDownloadMode.MIX) {
+                        addOption("--playlist-end", "35")
+                    }
+                }
+                val response = YoutubeDL.getInstance().execute(req, "ytdl_list_${System.currentTimeMillis()}", null)
+                val outJson = response.out.orEmpty().trim()
+                if (outJson.isBlank()) return@runCatching emptyList()
+
+                val root = json.parseToJsonElement(outJson).jsonObject
+                val entriesArray = root["entries"]?.jsonArray
+                if (entriesArray != null) {
+                    entriesArray.mapIndexedNotNull { idx, el ->
+                        val obj = el.jsonObject
+                        val id = obj["id"]?.jsonPrimitive?.content ?: return@mapIndexedNotNull null
+                        val title = obj["title"]?.jsonPrimitive?.content ?: return@mapIndexedNotNull null
+
+                        // Skip unavailable, deleted, or private videos
+                        if (isUnavailableTitle(title)) return@mapIndexedNotNull null
+
+                        val entryUrl = obj["url"]?.jsonPrimitive?.content
+                            ?: obj["webpage_url"]?.jsonPrimitive?.content
+                            ?: "https://www.youtube.com/watch?v=$id"
+                        val dur = obj["duration"]?.jsonPrimitive?.longOrNull ?: 0L
+                        val thumb = obj["thumbnails"]?.jsonArray?.lastOrNull()?.jsonObject?.get("url")?.jsonPrimitive?.content
+                            ?: obj["thumbnail"]?.jsonPrimitive?.content
+                            ?: "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+
+                        YtdlpPlaylistEntry(
+                            index = idx + 1,
+                            id = id,
+                            title = title,
+                            url = entryUrl,
+                            durationSec = dur,
+                            thumbnailUrl = thumb
+                        )
+                    }
+                } else {
+                    val id = root["id"]?.jsonPrimitive?.content ?: "single"
+                    val title = root["title"]?.jsonPrimitive?.content ?: "Video"
+                    if (isUnavailableTitle(title)) return@runCatching emptyList()
+                    val dur = root["duration"]?.jsonPrimitive?.longOrNull ?: 0L
+                    val thumb = root["thumbnail"]?.jsonPrimitive?.content
+                        ?: "https://i.ytimg.com/vi/$id/hqdefault.jpg"
+                    listOf(
+                        YtdlpPlaylistEntry(
+                            index = 1,
+                            id = id,
+                            title = title,
+                            url = url.trim(),
+                            durationSec = dur,
+                            thumbnailUrl = thumb
+                        )
+                    )
+                }
+            }
+        }
+
+    private fun isUnavailableTitle(title: String): Boolean {
+        val t = title.trim().lowercase()
+        return t.isBlank() ||
+            t == "[deleted video]" ||
+            t == "[private video]" ||
+            t == "[unavailable video]" ||
+            t.contains("video unavailable") ||
+            t.contains("deleted video") ||
+            t.contains("private video")
+    }
+
     suspend fun download(
         url: String,
         mode: YtdlpDownloadMode,
@@ -150,6 +270,7 @@ class YtdlpManager @Inject constructor(
         mp3BitrateKbps: Int,
         videoMaxHeight: Int,
         processId: String,
+        playlistItemsSpec: String? = null,
         onProgress: (Float, String) -> Unit
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -157,14 +278,26 @@ class YtdlpManager @Inject constructor(
             val outDir = getOutputDirectory()
             val request = YoutubeDLRequest(url.trim())
             request.addOption("--no-mtime")
+            request.addOption("--ignore-errors")
+            request.addOption("--embed-thumbnail")
+            request.addOption("--add-metadata")
             request.addOption("-o", "${outDir.absolutePath}/%(title).80s.%(ext)s")
 
             when (mode) {
                 YtdlpDownloadMode.SINGLE -> request.addOption("--no-playlist")
-                YtdlpDownloadMode.PLAYLIST -> request.addOption("--yes-playlist")
+                YtdlpDownloadMode.PLAYLIST -> {
+                    request.addOption("--yes-playlist")
+                    if (!playlistItemsSpec.isNullOrBlank()) {
+                        request.addOption("--playlist-items", playlistItemsSpec)
+                    }
+                }
                 YtdlpDownloadMode.MIX -> {
                     request.addOption("--yes-playlist")
-                    request.addOption("--playlist-end", "25")
+                    if (!playlistItemsSpec.isNullOrBlank()) {
+                        request.addOption("--playlist-items", playlistItemsSpec)
+                    } else {
+                        request.addOption("--playlist-end", "35")
+                    }
                 }
             }
 

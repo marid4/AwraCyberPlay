@@ -32,8 +32,9 @@ import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -62,6 +63,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.awracyber.play.data.remote.ytdlp.YtdlpDownloadMode
+import com.awracyber.play.domain.model.MediaItem
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
@@ -80,7 +82,9 @@ fun YtdlpScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
-    var itemToDelete by remember { mutableStateOf<com.awracyber.play.domain.model.MediaItem?>(null) }
+    var itemToDelete by remember { mutableStateOf<MediaItem?>(null) }
+
+    val isPlaylistOrMix = state.downloadMode == YtdlpDownloadMode.PLAYLIST || state.downloadMode == YtdlpDownloadMode.MIX
 
     LazyColumn(
         modifier = Modifier
@@ -143,7 +147,7 @@ fun YtdlpScreen(
             )
         }
 
-        // Mode: Single / Playlist / Mix
+        // Mode: Single / Playlist / Mix Video
         item {
             Text("Mode Unduhan", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
             Spacer(modifier = Modifier.height(4.dp))
@@ -240,7 +244,7 @@ fun YtdlpScreen(
                 ) {
                     Icon(Icons.Default.Info, contentDescription = null, tint = NeonCyan)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Cek Info", color = TextPrimary)
+                    Text(if (isPlaylistOrMix) "Muat Daftar" else "Cek Info", color = TextPrimary)
                 }
 
                 if (state.isDownloading) {
@@ -252,6 +256,11 @@ fun YtdlpScreen(
                         Text("Batalkan", color = TextPrimary, fontWeight = FontWeight.Bold)
                     }
                 } else {
+                    val dlText = if (isPlaylistOrMix && state.playlistEntries.isNotEmpty()) {
+                        "Download (${state.selectedEntryIds.size})"
+                    } else {
+                        "Download"
+                    }
                     Button(
                         onClick = viewModel::startDownload,
                         enabled = state.urlInput.isNotBlank(),
@@ -260,41 +269,127 @@ fun YtdlpScreen(
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null, tint = CyberBackground)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Download", color = CyberBackground, fontWeight = FontWeight.Bold)
+                        Text(dlText, color = CyberBackground, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        // Checklist of videos in Playlist / Mix Video
+        if (isPlaylistOrMix && state.playlistEntries.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Pilih Video (${state.selectedEntryIds.size}/${state.playlistEntries.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = NeonCyan,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Row {
+                        TextButton(onClick = viewModel::selectAllEntries) {
+                            Text("Pilih Semua", color = NeonCyan, style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = viewModel::deselectAllEntries) {
+                            Text("Kosongkan", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+            items(state.playlistEntries, key = { "entry_${it.index}_${it.id}" }) { entry ->
+                val checked = entry.id in state.selectedEntryIds
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(if (checked) CyberSurfaceElevated else CyberSurface)
+                        .border(
+                            1.dp,
+                            if (checked) NeonCyan.copy(alpha = 0.5f) else CyberSurfaceBorder,
+                            RoundedCornerShape(10.dp)
+                        )
+                        .clickable { viewModel.toggleEntrySelection(entry.id) }
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = checked,
+                        onCheckedChange = { viewModel.toggleEntrySelection(entry.id) },
+                        colors = CheckboxDefaults.colors(checkedColor = NeonCyan, checkmarkColor = CyberBackground)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(width = 64.dp, height = 42.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CyberBackground),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (!entry.thumbnailUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = entry.thumbnailUrl,
+                                contentDescription = entry.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(Icons.Default.Videocam, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${entry.index}. ${entry.title}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (entry.durationSec > 0L) {
+                            Text(
+                                text = TimeFormatters.formatDuration(entry.durationSec * 1000L),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 }
             }
         }
 
         state.videoInfo?.let { info ->
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(CyberSurface)
-                        .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(12.dp))
-                        .padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (!info.thumbnailUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = info.thumbnailUrl,
-                            contentDescription = info.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(width = 92.dp, height = 56.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(info.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            "${info.uploader} • ${TimeFormatters.formatDuration(info.durationSec * 1000L)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
-                        )
+            if (!isPlaylistOrMix) {
+                item {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(12.dp))
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (!info.thumbnailUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = info.thumbnailUrl,
+                                contentDescription = info.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(width = 92.dp, height = 56.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(info.title, style = MaterialTheme.typography.titleMedium, color = TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "${info.uploader} • ${TimeFormatters.formatDuration(info.durationSec * 1000L)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                        }
                     }
                 }
             }
@@ -360,16 +455,25 @@ fun YtdlpScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(width = 56.dp, height = 42.dp)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(CyberSurfaceElevated),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            imageVector = if (fileItem.isVideo) Icons.Default.Videocam else Icons.Default.Audiotrack,
-                            contentDescription = null,
-                            tint = NeonCyan
-                        )
+                        if (!fileItem.thumbnailUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = fileItem.thumbnailUrl,
+                                contentDescription = fileItem.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = if (fileItem.isVideo) Icons.Default.Videocam else Icons.Default.Audiotrack,
+                                contentDescription = null,
+                                tint = NeonCyan
+                            )
+                        }
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
