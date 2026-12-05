@@ -24,6 +24,8 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -418,7 +420,7 @@ fun FullPlayerScreen(
                                 Text("Lirik tidak ditemukan", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    "Otomatis mencari di Local Storage (.lrc) & LRCLIB.",
+                                    "Otomatis mencari di Local (.lrc), LRCLIB, NetEase, Lyrics.ovh & Lyrist.",
                                     color = TextSecondary,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
@@ -622,7 +624,9 @@ fun FullPlayerScreen(
         if (item != null) {
             Spacer(modifier = Modifier.height(6.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -634,7 +638,7 @@ fun FullPlayerScreen(
                         val shareText = if (item.isRemote) {
                             "${item.title} - ${item.artistOrChannel}\n${item.mediaUri}"
                         } else {
-                            "Mendengarkan ${item.title} - ${item.artistOrChannel} di AwraCyberPlay"
+                            "Mendengarkan ${item.title} - ${item.artistOrChannel} di NexSpin"
                         }
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
@@ -691,7 +695,7 @@ fun FullPlayerScreen(
                 if (state.lyricsResult != null) {
                     ActionPill(
                         icon = Icons.Default.Download,
-                        label = "Lirik",
+                        label = "DL Lirik",
                         onClick = {
                             scope.launch {
                                 val saved = viewModel.playbackManager.downloadCurrentLyrics()
@@ -997,7 +1001,7 @@ private fun ActionPill(
     ) {
         Icon(icon, contentDescription = label, tint = if (highlighted) NeonCyan else TextPrimary, modifier = Modifier.size(16.dp))
         Spacer(modifier = Modifier.width(5.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = if (highlighted) NeonCyan else TextPrimary)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (highlighted) MaterialTheme.colorScheme.primary else TextPrimary, maxLines = 1, softWrap = false)
     }
 }
 

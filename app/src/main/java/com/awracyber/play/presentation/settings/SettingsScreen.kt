@@ -167,7 +167,7 @@ fun SettingsScreen(
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Tema Warna NexSpin (3 Pilihan)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("Theme", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(AppColorTheme.entries) { theme ->
                                 val selected = settings.appThemeName == theme.name
@@ -465,7 +465,7 @@ fun SettingsScreen(
                             Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Equalizer 10-Band", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text("Equalizer", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                 Text(
                                     "Preset aktif: ${settings.eqPresetName}",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -594,7 +594,7 @@ fun SettingsScreen(
                 SettingsTab.LYRICS -> {
                     SettingSwitchCard(
                         title = "Auto Lyric",
-                        subtitle = "Muat lirik sinkron (.lrc lokal / LRCLIB) otomatis saat lagu diputar",
+                        subtitle = "Muat lirik sinkron",
                         checked = settings.autoLyricsEnabled,
                         onCheckedChange = viewModel::setAutoLyricsEnabled
                     )
@@ -672,7 +672,7 @@ fun SettingsScreen(
                                 onClick = viewModel::checkGitHubUpdate,
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
-                                Text("Cek Update GitHub", color = CyberBackground, fontWeight = FontWeight.Bold)
+                                Text("Cek Update", color = CyberBackground, fontWeight = FontWeight.Bold)
                             }
                             if (pendingUpdate != null) {
                                 Button(
@@ -689,7 +689,7 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Pemutar audio & video lokal berbasis Media3 ExoPlayer dengan NewPipeExtractor, YTDLP, Auto Lyric LRCLIB, Equalizer 10-Band, dan Efek Audio Hi-Fi.",
+                            text = "Pemutar audio & video lokal dan online dengan auto lyric",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )

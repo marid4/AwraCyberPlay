@@ -13,6 +13,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.json.JSONObject
 import java.io.File
 import java.net.URLEncoder
 import java.util.Locale
@@ -48,15 +49,16 @@ class AutoLyricsService @Inject constructor(
     private val lrcRegex = Regex("""\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?]\s*(.*)""")
 
     suspend fun fetchLyrics(item: MediaItem): LyricsResult? = withContext(Dispatchers.IO) {
-        // 1. Auto-scan local storage (.lrc beside file, Downloads/AwraCyberPlay, Music, Music/Lyrics)
+        // 1. Auto-scan local storage (.lrc beside file, Downloads/AwraCyberPlay, Downloads/NexSpin, Music, Music/Lyrics)
         val safeTitle = item.title.replace(Regex("[^a-zA-Z0-9._ -]"), "_").trim()
         val candidateFiles = buildList {
             item.filePath?.let { path ->
                 val audioFile = File(path)
                 add(File(audioFile.parentFile, "${audioFile.nameWithoutExtension}.lrc"))
             }
-            val dlDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AwraCyberPlay")
-            add(File(dlDir, "$safeTitle.lrc"))
+            val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            add(File(File(downloads, "AwraCyberPlay"), "$safeTitle.lrc"))
+            add(File(File(downloads, "NexSpin"), "$safeTitle.lrc"))
             add(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "$safeTitle.lrc"))
             add(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Lyrics/$safeTitle.lrc"))
         }
@@ -69,59 +71,178 @@ class AutoLyricsService @Inject constructor(
                     if (parsed.isNotEmpty()) {
                         return@withContext LyricsResult(parsed, isSynced = true, source = "Local Storage (.lrc)", rawLrc = content)
                     }
+                    val plain = parsePlainLines(content)
+                    if (plain.isNotEmpty()) {
+                        return@withContext LyricsResult(plain, isSynced = false, source = "Local Storage (.lrc)", rawLrc = content)
+                    }
                 }
             }
         }
 
-        // 2. Query LRCLIB online API
-        val cleanTitle = item.title
-            .replace(Regex("""\([^)]*\)|\[[^]]*]"""), "")
-            .trim()
-        val cleanArtist = item.artistOrChannel
-            .replace("Unknown Artist", "")
-            .trim()
+        val cleanTitle = cleanTrackTitle(item.title)
+        val cleanArtist = cleanArtistName(item.artistOrChannel)
 
-        val queryUrl = if (cleanArtist.isNotBlank()) {
-            "https://lrclib.net/api/get?artist_name=${encode(cleanArtist)}&track_name=${encode(cleanTitle)}"
-        } else {
-            "https://lrclib.net/api/search?q=${encode(cleanTitle)}"
+        // 2. Query LRCLIB (/api/get then fallback to /api/search)
+        fetchFromLrcLib(cleanTitle, cleanArtist)?.let { return@withContext it }
+
+        // 3. Query NetEase Cloud Music (synced LRC support, strong coverage for Indonesian & Asian/Global pop)
+        fetchFromNetEase(cleanTitle, cleanArtist)?.let { return@withContext it }
+
+        // 4. Query Lyrics.ovh (free plain-text lyrics API)
+        if (cleanArtist.isNotBlank()) {
+            fetchFromLyricsOvh(cleanTitle, cleanArtist)?.let { return@withContext it }
         }
 
-        val dto = runCatching {
+        // 5. Query Lyrist (Genius-backed free API)
+        fetchFromLyrist(cleanTitle, cleanArtist)?.let { return@withContext it }
+
+        null
+    }
+
+    private fun fetchFromLrcLib(cleanTitle: String, cleanArtist: String): LyricsResult? {
+        val urls = buildList {
+            if (cleanArtist.isNotBlank()) {
+                add("https://lrclib.net/api/get?artist_name=${encode(cleanArtist)}&track_name=${encode(cleanTitle)}")
+                add("https://lrclib.net/api/search?q=${encode("$cleanArtist $cleanTitle")}")
+            }
+            add("https://lrclib.net/api/search?q=${encode(cleanTitle)}")
+        }
+
+        for (queryUrl in urls) {
+            val dto = runCatching {
+                val req = Request.Builder()
+                    .url(queryUrl)
+                    .header("User-Agent", "NexSpin/1.0 (Android)")
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    val body = resp.body?.string().orEmpty()
+                    if (body.isBlank()) return@use null
+                    if (body.trimStart().startsWith("[")) {
+                        val list = json.decodeFromString<List<LrcLibResponse>>(body)
+                        list.firstOrNull { !it.syncedLyrics.isNullOrBlank() } ?: list.firstOrNull()
+                    } else {
+                        json.decodeFromString<LrcLibResponse>(body)
+                    }
+                }
+            }.getOrNull() ?: continue
+
+            val synced = dto.syncedLyrics
+            if (!synced.isNullOrBlank()) {
+                val parsed = parseLrc(synced)
+                if (parsed.isNotEmpty()) {
+                    return LyricsResult(parsed, isSynced = true, source = "LRCLIB Synced", rawLrc = synced)
+                }
+            }
+
+            val plain = dto.plainLyrics
+            if (!plain.isNullOrBlank()) {
+                val lines = parsePlainLines(plain)
+                if (lines.isNotEmpty()) {
+                    return LyricsResult(lines, isSynced = false, source = "LRCLIB Plain", rawLrc = plain)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun fetchFromNetEase(cleanTitle: String, cleanArtist: String): LyricsResult? {
+        val query = if (cleanArtist.isNotBlank()) "$cleanTitle $cleanArtist" else cleanTitle
+        val searchUrl = "https://music.163.com/api/search/get/web?s=${encode(query)}&type=1&offset=0&total=true&limit=5"
+        val songIds = runCatching {
             val req = Request.Builder()
-                .url(queryUrl)
-                .header("User-Agent", "AwraCyberPlay/1.0.12 (Android)")
+                .url(searchUrl)
+                .header("Referer", "https://music.163.com/")
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
+                .build()
+            okHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use emptyList<Long>()
+                val body = resp.body?.string().orEmpty()
+                val root = JSONObject(body)
+                val songs = root.optJSONObject("result")?.optJSONArray("songs") ?: return@use emptyList<Long>()
+                buildList {
+                    for (i in 0 until songs.length()) {
+                        val id = songs.optJSONObject(i)?.optLong("id", -1L) ?: -1L
+                        if (id > 0L) add(id)
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+
+        for (songId in songIds) {
+            val lrcText = runCatching {
+                val lyricUrl = "https://music.163.com/api/song/lyric?id=$songId&lv=1&kv=1&tv=-1"
+                val req = Request.Builder()
+                    .url(lyricUrl)
+                    .header("Referer", "https://music.163.com/")
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    val body = resp.body?.string().orEmpty()
+                    val root = JSONObject(body)
+                    root.optJSONObject("lrc")?.optString("lyric")?.takeIf { it.isNotBlank() }
+                }
+            }.getOrNull() ?: continue
+
+            val parsed = parseLrc(lrcText)
+            if (parsed.isNotEmpty()) {
+                return LyricsResult(parsed, isSynced = true, source = "NetEase Synced", rawLrc = lrcText)
+            }
+            val plain = parsePlainLines(lrcText)
+            if (plain.isNotEmpty()) {
+                return LyricsResult(plain, isSynced = false, source = "NetEase Plain", rawLrc = lrcText)
+            }
+        }
+        return null
+    }
+
+    private fun fetchFromLyricsOvh(cleanTitle: String, cleanArtist: String): LyricsResult? {
+        val url = "https://api.lyrics.ovh/v1/${encode(cleanArtist).replace("+", "%20")}/${encode(cleanTitle).replace("+", "%20")}"
+        val lyrics = runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "NexSpin/1.0 (Android)")
                 .build()
             okHttpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use null
                 val body = resp.body?.string().orEmpty()
-                if (body.isBlank()) return@use null
-                if (body.trimStart().startsWith("[")) {
-                    json.decodeFromString<List<LrcLibResponse>>(body).firstOrNull()
-                } else {
-                    json.decodeFromString<LrcLibResponse>(body)
+                JSONObject(body).optString("lyrics").takeIf { it.isNotBlank() }
+            }
+        }.getOrNull() ?: return null
+
+        val lines = parsePlainLines(lyrics)
+        return if (lines.isNotEmpty()) {
+            LyricsResult(lines, isSynced = false, source = "Lyrics.ovh", rawLrc = lyrics)
+        } else null
+    }
+
+    private fun fetchFromLyrist(cleanTitle: String, cleanArtist: String): LyricsResult? {
+        val urls = buildList {
+            if (cleanArtist.isNotBlank()) {
+                add("https://lyrist.vercel.app/api/${encode(cleanTitle).replace("+", "%20")}/${encode(cleanArtist).replace("+", "%20")}")
+            }
+            add("https://lyrist.vercel.app/api/${encode(cleanTitle).replace("+", "%20")}")
+        }
+        for (url in urls) {
+            val lyrics = runCatching {
+                val req = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", "NexSpin/1.0 (Android)")
+                    .build()
+                okHttpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use null
+                    val body = resp.body?.string().orEmpty()
+                    JSONObject(body).optString("lyrics").takeIf { it.isNotBlank() && it != "null" }
                 }
-            }
-        }.getOrNull() ?: return@withContext null
+            }.getOrNull() ?: continue
 
-        val synced = dto.syncedLyrics
-        if (!synced.isNullOrBlank()) {
-            val parsed = parseLrc(synced)
-            if (parsed.isNotEmpty()) {
-                return@withContext LyricsResult(parsed, isSynced = true, source = "LRCLIB Synced", rawLrc = synced)
+            val lines = parsePlainLines(lyrics)
+            if (lines.isNotEmpty()) {
+                return LyricsResult(lines, isSynced = false, source = "Lyrist / Genius", rawLrc = lyrics)
             }
         }
-
-        val plain = dto.plainLyrics
-        if (!plain.isNullOrBlank()) {
-            val lines = plain.lines()
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .mapIndexed { idx, line -> LyricLine(idx * 4000L, line) }
-            return@withContext LyricsResult(lines, isSynced = false, source = "LRCLIB Plain", rawLrc = plain)
-        }
-
-        null
+        return null
     }
 
     suspend fun downloadLyricsToStorage(item: MediaItem, lyrics: LyricsResult): String? = withContext(Dispatchers.IO) {
@@ -161,6 +282,23 @@ class AutoLyricsService @Inject constructor(
         }.getOrNull()
     }
 
+    private fun cleanTrackTitle(raw: String): String {
+        return raw
+            .replace(Regex("""\([^)]*\)|\[[^]]*]"""), " ")
+            .replace(Regex("""(?i)\b(official\s*(music\s*)?video|official\s*audio|lyric\s*video|lyrics|lirik|hd|4k|mv|visualizer)\b"""), " ")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+    }
+
+    private fun cleanArtistName(raw: String): String {
+        return raw
+            .replace("Unknown Artist", "", ignoreCase = true)
+            .replace(" - Topic", "", ignoreCase = true)
+            .replace(Regex("""(?i)\b(official|vevo)\b"""), "")
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+    }
+
     private fun parseLrc(lrc: String): List<LyricLine> {
         val list = mutableListOf<LyricLine>()
         for (rawLine in lrc.lines()) {
@@ -180,6 +318,13 @@ class AutoLyricsService @Inject constructor(
             }
         }
         return list.sortedBy { it.timeMs }
+    }
+
+    private fun parsePlainLines(plain: String): List<LyricLine> {
+        return plain.lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .mapIndexed { idx, line -> LyricLine(idx * 4000L, line) }
     }
 
     private fun encode(s: String): String = URLEncoder.encode(s, "UTF-8")
