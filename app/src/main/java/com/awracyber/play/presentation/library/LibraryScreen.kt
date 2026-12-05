@@ -34,6 +34,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
@@ -63,7 +64,7 @@ import com.awracyber.play.presentation.components.CyberMediaRow
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.CyberSurfaceBorder
+import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple
 import com.awracyber.play.presentation.theme.TextPrimary
@@ -127,7 +128,7 @@ fun LibraryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CyberBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(top = 14.dp)
     ) {
         Row(
@@ -145,14 +146,14 @@ fun LibraryScreen(
             Row {
                 if (state.selectedTab == LibraryTab.PLAYLISTS) {
                     IconButton(onClick = { showCreatePlaylistDialog = true }) {
-                        Icon(Icons.Default.Add, contentDescription = "Buat Playlist", tint = NeonCyan)
+                        Icon(Icons.Default.Add, contentDescription = "Buat Playlist", tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 IconButton(onClick = {
                     if (hasMediaPermission) viewModel.scanDeviceMedia()
                     else permissionLauncher.launch(requiredPermissions)
                 }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Scan Media", tint = NeonCyan)
+                    Icon(Icons.Default.Refresh, contentDescription = "Scan Media", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -235,13 +236,13 @@ fun LibraryScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(14.dp))
-                                            .background(CyberSurface)
-                                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                                            .background(Color.White.copy(alpha = 0.06f))
+                                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                                             .clickable { viewModel.selectFolder(folder) }
                                             .padding(14.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.Folder, contentDescription = null, tint = NeonCyan)
+                                        Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(folder, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
@@ -261,9 +262,9 @@ fun LibraryScreen(
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = NeonCyan)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(selectedFolder, style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+                                Text(selectedFolder, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             }
                             MediaListContent(
                                 items = folderItems,
@@ -327,20 +328,20 @@ fun LibraryScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(14.dp))
-                                            .background(CyberSurface)
-                                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                                            .background(Color.White.copy(alpha = 0.06f))
+                                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                                             .clickable { viewModel.openPlaylist(pl) }
                                             .padding(14.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = NeonPurple)
+                                        Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                                         Spacer(modifier = Modifier.width(12.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(pl.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                             Text("${pl.itemCount} item", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
                                         }
                                         IconButton(onClick = { playlistToRename = pl }) {
-                                            Icon(Icons.Default.Edit, contentDescription = "Rename", tint = NeonCyan)
+                                            Icon(Icons.Default.Edit, contentDescription = "Rename", tint = MaterialTheme.colorScheme.primary)
                                         }
                                         IconButton(onClick = { viewModel.deletePlaylist(pl.id) }) {
                                             Icon(Icons.Default.Delete, contentDescription = "Delete", tint = CyberPink)
@@ -358,9 +359,9 @@ fun LibraryScreen(
                                     .padding(horizontal = 16.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = NeonCyan)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(activePlaylist.name, style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+                                Text(activePlaylist.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             }
                             MediaListContent(
                                 items = state.selectedPlaylistItems,
@@ -408,7 +409,7 @@ fun LibraryScreen(
     itemForPlaylistDialog?.let { media ->
         AlertDialog(
             onDismissRequest = { itemForPlaylistDialog = null },
-            containerColor = CyberSurface,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Tambahkan ke Playlist", color = TextPrimary) },
             text = {
                 if (playlists.isEmpty()) {
@@ -420,7 +421,7 @@ fun LibraryScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(CyberBackground)
+                                    .background(MaterialTheme.colorScheme.background)
                                     .clickable {
                                         viewModel.addToPlaylist(pl.id, media)
                                         itemForPlaylistDialog = null
@@ -428,7 +429,7 @@ fun LibraryScreen(
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = NeonCyan)
+                                Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(pl.name, color = TextPrimary)
                             }
@@ -438,7 +439,7 @@ fun LibraryScreen(
             },
             confirmButton = {
                 TextButton(onClick = { itemForPlaylistDialog = null }) {
-                    Text("Tutup", color = NeonCyan)
+                    Text("Tutup", color = MaterialTheme.colorScheme.primary)
                 }
             }
         )
@@ -486,7 +487,7 @@ private fun PlaylistNameDialog(
     var name by remember { mutableStateOf(initialName) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = CyberSurface,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text(title, color = TextPrimary) },
         text = {
             OutlinedTextField(
@@ -499,7 +500,7 @@ private fun PlaylistNameDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(name) },
-                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Text("Simpan", color = CyberBackground, fontWeight = FontWeight.Bold)
             }

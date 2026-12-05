@@ -113,7 +113,7 @@ import com.awracyber.play.presentation.player.service.FloatingLyricsService
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.CyberSurfaceBorder
+import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.CyberSurfaceElevated
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple
@@ -231,7 +231,7 @@ fun FullPlayerScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CyberBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         // Ambient artwork glass backdrop
         if (!isExpandedVideo && !item?.thumbnailUrl.isNullOrBlank()) {
@@ -284,16 +284,16 @@ fun FullPlayerScreen(
                 Text(
                     text = "NOW PLAYING",
                     style = MaterialTheme.typography.labelMedium,
-                    color = NeonCyan,
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
                 Row {
                     if (item?.isVideo == true) {
                         IconButton(onClick = { isExpandedVideo = true }) {
-                            Icon(Icons.Default.Fullscreen, contentDescription = "Fullscreen", tint = NeonCyan)
+                            Icon(Icons.Default.Fullscreen, contentDescription = "Fullscreen", tint = MaterialTheme.colorScheme.primary)
                         }
                         IconButton(onClick = onEnterPip) {
-                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = "PiP", tint = NeonCyan)
+                            Icon(Icons.Default.PictureInPictureAlt, contentDescription = "PiP", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                     IconButton(onClick = { showLyrics = !showLyrics }) {
@@ -319,7 +319,7 @@ fun FullPlayerScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
                         .background(Color.White.copy(alpha = 0.08f))
-                        .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(20.dp))
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(20.dp))
                         .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -414,7 +414,7 @@ fun FullPlayerScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         when {
-                            state.isLoadingLyrics -> CircularProgressIndicator(color = NeonCyan)
+                            state.isLoadingLyrics -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             lines.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text("Lirik tidak ditemukan", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
                                 Spacer(modifier = Modifier.height(6.dp))
@@ -439,7 +439,7 @@ fun FullPlayerScreen(
                                         Text(
                                             text = state.lyricsResult?.source.orEmpty(),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = NeonCyan
+                                            color = MaterialTheme.colorScheme.primary
                                         )
                                     }
                                     IconButton(
@@ -455,7 +455,7 @@ fun FullPlayerScreen(
                                         },
                                         modifier = Modifier.size(30.dp)
                                     ) {
-                                        Icon(Icons.Default.Download, contentDescription = "Download Lirik", tint = NeonCyan, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Default.Download, contentDescription = "Download Lirik", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                                     }
                                 }
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -496,7 +496,7 @@ fun FullPlayerScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            CircularProgressIndicator(color = NeonCyan)
+                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.height(10.dp))
                             Text("Memuat stream native...", color = TextPrimary, style = MaterialTheme.typography.labelMedium)
                         }
@@ -525,7 +525,7 @@ fun FullPlayerScreen(
                             Text(
                                 text = "Embed Fallback • Retry Native",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = NeonCyan
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -555,7 +555,7 @@ fun FullPlayerScreen(
                 Icon(
                     imageVector = Icons.Default.Audiotrack,
                     contentDescription = null,
-                    tint = NeonPurple,
+                    tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(72.dp)
                 )
             }
@@ -572,7 +572,7 @@ fun FullPlayerScreen(
                     Icon(
                         imageVector = Icons.Default.FullscreenExit,
                         contentDescription = "Exit Fullscreen",
-                        tint = NeonCyan
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -599,7 +599,7 @@ fun FullPlayerScreen(
                 Text(
                     text = item?.artistOrChannel.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NeonCyan,
+                    color = MaterialTheme.colorScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -717,9 +717,9 @@ fun FullPlayerScreen(
             enabled = !state.useEmbedFallback,
             valueRange = 0f..maxDur.toFloat(),
             colors = SliderDefaults.colors(
-                thumbColor = NeonCyan,
-                activeTrackColor = NeonCyan,
-                inactiveTrackColor = CyberSurfaceBorder
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
+                inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
             )
         )
         Row(
@@ -785,7 +785,7 @@ fun FullPlayerScreen(
         ) {
             Box {
                 TextButton(onClick = { showSpeedMenu = true }) {
-                    Icon(Icons.Default.Speed, contentDescription = null, tint = NeonPurple)
+                    Icon(Icons.Default.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("${state.playbackSpeed}x", color = TextPrimary)
                 }
@@ -809,7 +809,7 @@ fun FullPlayerScreen(
                     "Sleep Timer"
                 }
                 TextButton(onClick = { showTimerMenu = true }) {
-                    Icon(Icons.Default.Timer, contentDescription = null, tint = NeonCyan)
+                    Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(timerText, color = TextPrimary)
                 }
@@ -848,7 +848,7 @@ fun FullPlayerScreen(
         }
         AlertDialog(
             onDismissRequest = { showEditTagDialog = false },
-            containerColor = CyberSurface,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Edit Tag & Cover Album", color = TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -860,8 +860,8 @@ fun FullPlayerScreen(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(CyberBackground)
-                                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(10.dp)),
+                                .background(MaterialTheme.colorScheme.background)
+                                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             if (coverInput.isNotBlank()) {
@@ -872,12 +872,12 @@ fun FullPlayerScreen(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             } else {
-                                Icon(Icons.Default.Audiotrack, contentDescription = null, tint = NeonCyan)
+                                Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             }
                         }
                         Button(
                             onClick = { coverPicker.launch(arrayOf("image/*")) },
-                            colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                         ) {
                             Text("Pilih Cover Album", color = TextPrimary)
                         }
@@ -909,7 +909,7 @@ fun FullPlayerScreen(
                         showEditTagDialog = false
                         Toast.makeText(context, "Tag & cover album diperbarui", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("Simpan", color = CyberBackground, fontWeight = FontWeight.Bold)
                 }
@@ -920,7 +920,7 @@ fun FullPlayerScreen(
                         showEditTagDialog = false
                         showLacunaEditor = true
                     }) {
-                        Text("Lacuna.fm", color = NeonPurple, fontWeight = FontWeight.Bold)
+                        Text("Lacuna.fm", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                     }
                     TextButton(onClick = { showEditTagDialog = false }) {
                         Text("Batal", color = TextSecondary)
@@ -937,7 +937,7 @@ fun FullPlayerScreen(
     if (showQueueDialog) {
         AlertDialog(
             onDismissRequest = { showQueueDialog = false },
-            containerColor = CyberSurface,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Antrean Putar (${state.queue.size})", color = TextPrimary) },
             text = {
                 LazyColumn(
@@ -969,7 +969,7 @@ fun FullPlayerScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showQueueDialog = false }) {
-                    Text("Tutup", color = NeonCyan)
+                    Text("Tutup", color = MaterialTheme.colorScheme.primary)
                 }
             }
         )
@@ -1114,7 +1114,7 @@ private fun YouTubeEmbedPlayer(
                 Text(
                     text = if (useMobileWeb) "Mode: Web" else "Mode: Embed",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NeonCyan
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }

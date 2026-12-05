@@ -297,6 +297,7 @@ class YtdlpManager @Inject constructor(
         videoMaxHeight: Int,
         processId: String,
         playlistItemsSpec: String? = null,
+        preferredFileName: String? = null,
         onProgress: (Float, String) -> Unit
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
@@ -307,7 +308,16 @@ class YtdlpManager @Inject constructor(
             request.addOption("--ignore-errors")
             request.addOption("--embed-thumbnail")
             request.addOption("--add-metadata")
-            request.addOption("-o", "${outDir.absolutePath}/%(title).80s.%(ext)s")
+            val safeTitle = preferredFileName
+                ?.replace(Regex("[^a-zA-Z0-9._ -]"), "_")
+                ?.trim()
+                ?.take(80)
+                ?.takeIf { it.isNotBlank() }
+            if (safeTitle != null) {
+                request.addOption("-o", "${outDir.absolutePath}/$safeTitle.%(ext)s")
+            } else {
+                request.addOption("-o", "${outDir.absolutePath}/%(title).80s.%(ext)s")
+            }
 
             when (mode) {
                 YtdlpDownloadMode.SINGLE -> request.addOption("--no-playlist")

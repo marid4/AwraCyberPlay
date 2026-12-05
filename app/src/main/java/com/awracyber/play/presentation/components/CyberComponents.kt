@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +50,7 @@ import com.awracyber.play.domain.model.MediaItem
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.CyberSurfaceBorder
+import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.CyberSurfaceElevated
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple
@@ -70,8 +71,8 @@ fun CyberMediaRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(CyberSurface)
-            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -80,7 +81,7 @@ fun CyberMediaRow(
             modifier = Modifier
                 .size(width = 88.dp, height = 58.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(CyberSurfaceElevated),
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)),
             contentAlignment = Alignment.Center
         ) {
             if (!item.thumbnailUrl.isNullOrBlank()) {
@@ -94,7 +95,7 @@ fun CyberMediaRow(
                 Icon(
                     imageVector = if (item.isVideo) Icons.Default.Videocam else Icons.Default.Audiotrack,
                     contentDescription = null,
-                    tint = NeonCyan
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
             Box(
@@ -108,7 +109,7 @@ fun CyberMediaRow(
                 Text(
                     text = item.durationText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = NeonCyan
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -153,7 +154,7 @@ fun CyberMediaRow(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.PlaylistAdd,
                     contentDescription = "Add to Playlist",
-                    tint = NeonPurple
+                    tint = MaterialTheme.colorScheme.secondary
                 )
             }
         }
@@ -200,7 +201,7 @@ fun MiniPlayerBar(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(CyberBackground),
+                    .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 if (!item.thumbnailUrl.isNullOrBlank()) {
@@ -214,7 +215,7 @@ fun MiniPlayerBar(
                     Icon(
                         imageVector = if (item.isVideo) Icons.Default.Videocam else Icons.Default.Audiotrack,
                         contentDescription = null,
-                        tint = NeonCyan
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -248,7 +249,7 @@ fun MiniPlayerBar(
                 Icon(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = "Play/Pause",
-                    tint = NeonCyan
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
 
@@ -268,8 +269,8 @@ fun MiniPlayerBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(2.dp),
-            color = NeonCyan,
-            trackColor = CyberSurfaceBorder
+            color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
         )
     }
 }
@@ -283,7 +284,7 @@ fun CyberLoadingView(message: String = "Memuat media...") {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(color = NeonCyan)
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(12.dp))
             Text(text = message, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
         }
@@ -310,7 +311,7 @@ fun CyberEmptyView(
             Icon(
                 imageVector = Icons.Default.Audiotrack,
                 contentDescription = null,
-                tint = NeonPurple,
+                tint = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.size(48.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -330,7 +331,7 @@ fun CyberEmptyView(
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onAction,
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                 ) {
                     Text(actionLabel, color = TextPrimary)
                 }
@@ -366,7 +367,7 @@ fun CyberErrorView(
             Spacer(modifier = Modifier.height(14.dp))
             Button(
                 onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, tint = CyberBackground)
                 Spacer(modifier = Modifier.width(6.dp))

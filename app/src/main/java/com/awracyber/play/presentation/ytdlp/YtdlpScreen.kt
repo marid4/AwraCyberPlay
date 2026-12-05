@@ -41,6 +41,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -67,7 +68,7 @@ import com.awracyber.play.domain.model.MediaItem
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.CyberSurfaceBorder
+import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.CyberSurfaceElevated
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple
@@ -89,7 +90,7 @@ fun YtdlpScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(CyberBackground),
+            .background(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 110.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -100,12 +101,12 @@ fun YtdlpScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("YTDLP Downloader", style = MaterialTheme.typography.headlineMedium, color = NeonCyan)
-                    Text("yt-dlp + FFmpeg Engine", style = MaterialTheme.typography.labelMedium, color = NeonPurple)
+                    Text("YTDLP Downloader", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
+                    Text("yt-dlp + FFmpeg Engine", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
                 }
                 Row {
                     IconButton(onClick = viewModel::updateYtdlp, enabled = !state.isUpdatingBinary) {
-                        Icon(Icons.Default.SystemUpdate, contentDescription = "Update yt-dlp", tint = NeonCyan)
+                        Icon(Icons.Default.SystemUpdate, contentDescription = "Update yt-dlp", tint = MaterialTheme.colorScheme.primary)
                     }
                     IconButton(onClick = viewModel::refreshDownloads) {
                         Icon(Icons.Default.Refresh, contentDescription = "Refresh Unduhan", tint = TextPrimary)
@@ -125,7 +126,7 @@ fun YtdlpScreen(
                         IconButton(onClick = {
                             runCatching { clipboard.getText()?.text }.getOrNull()?.let { viewModel.onUrlChange(it) }
                         }) {
-                            Icon(Icons.Default.ContentPaste, contentDescription = "Paste", tint = NeonCyan)
+                            Icon(Icons.Default.ContentPaste, contentDescription = "Paste", tint = MaterialTheme.colorScheme.primary)
                         }
                         if (state.urlInput.isNotEmpty()) {
                             IconButton(onClick = { viewModel.onUrlChange("") }) {
@@ -137,7 +138,7 @@ fun YtdlpScreen(
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = NeonCyan,
-                    unfocusedBorderColor = CyberSurfaceBorder,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                     focusedContainerColor = CyberSurface,
                     unfocusedContainerColor = CyberSurface,
                     focusedTextColor = TextPrimary,
@@ -160,8 +161,8 @@ fun YtdlpScreen(
                         label = { Text(mode.label) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
-                            selectedLabelColor = NeonCyan,
-                            containerColor = CyberSurfaceElevated,
+                            selectedLabelColor = MaterialTheme.colorScheme.primary,
+                            containerColor = MaterialTheme.colorScheme.surfaceElevated,
                             labelColor = TextSecondary
                         )
                     )
@@ -181,8 +182,8 @@ fun YtdlpScreen(
                         label = { Text("Video MP4") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = NeonPurple.copy(alpha = 0.25f),
-                            selectedLabelColor = NeonCyan,
-                            containerColor = CyberSurfaceElevated,
+                            selectedLabelColor = MaterialTheme.colorScheme.primary,
+                            containerColor = MaterialTheme.colorScheme.surfaceElevated,
                             labelColor = TextSecondary
                         )
                     )
@@ -194,8 +195,8 @@ fun YtdlpScreen(
                         label = { Text("Audio MP3") },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = NeonPurple.copy(alpha = 0.25f),
-                            selectedLabelColor = NeonCyan,
-                            containerColor = CyberSurfaceElevated,
+                            selectedLabelColor = MaterialTheme.colorScheme.primary,
+                            containerColor = MaterialTheme.colorScheme.surfaceElevated,
                             labelColor = TextSecondary
                         )
                     )
@@ -208,8 +209,8 @@ fun YtdlpScreen(
                             label = { Text("${kbps}kbps") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = NeonCyan.copy(alpha = 0.22f),
-                                selectedLabelColor = NeonCyan,
-                                containerColor = CyberSurfaceElevated,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                containerColor = MaterialTheme.colorScheme.surfaceElevated,
                                 labelColor = TextSecondary
                             )
                         )
@@ -222,8 +223,8 @@ fun YtdlpScreen(
                             label = { Text("${q}p") },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = NeonCyan.copy(alpha = 0.22f),
-                                selectedLabelColor = NeonCyan,
-                                containerColor = CyberSurfaceElevated,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                containerColor = MaterialTheme.colorScheme.surfaceElevated,
                                 labelColor = TextSecondary
                             )
                         )
@@ -242,7 +243,7 @@ fun YtdlpScreen(
                     enabled = !state.isFetchingInfo && state.urlInput.isNotBlank(),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Info, contentDescription = null, tint = NeonCyan)
+                    Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(if (isPlaylistOrMix) "Muat Daftar" else "Cek Info", color = TextPrimary)
                 }
@@ -264,7 +265,7 @@ fun YtdlpScreen(
                     Button(
                         onClick = viewModel::startDownload,
                         enabled = state.urlInput.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = NeonCyan),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                         modifier = Modifier.weight(1.4f)
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null, tint = CyberBackground)
@@ -286,12 +287,12 @@ fun YtdlpScreen(
                     Text(
                         text = "Pilih Video (${state.selectedEntryIds.size}/${state.playlistEntries.size})",
                         style = MaterialTheme.typography.titleMedium,
-                        color = NeonCyan,
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
                     Row {
                         TextButton(onClick = viewModel::selectAllEntries) {
-                            Text("Pilih Semua", color = NeonCyan, style = MaterialTheme.typography.labelSmall)
+                            Text("Pilih Semua", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                         }
                         TextButton(onClick = viewModel::deselectAllEntries) {
                             Text("Kosongkan", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
@@ -308,7 +309,7 @@ fun YtdlpScreen(
                         .background(if (checked) CyberSurfaceElevated else CyberSurface)
                         .border(
                             1.dp,
-                            if (checked) NeonCyan.copy(alpha = 0.5f) else CyberSurfaceBorder,
+                            if (checked) NeonCyan.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                             RoundedCornerShape(10.dp)
                         )
                         .clickable { viewModel.toggleEntrySelection(entry.id) }
@@ -324,7 +325,7 @@ fun YtdlpScreen(
                         modifier = Modifier
                             .size(width = 64.dp, height = 42.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(CyberBackground),
+                            .background(MaterialTheme.colorScheme.background),
                         contentAlignment = Alignment.Center
                     ) {
                         if (!entry.thumbnailUrl.isNullOrBlank()) {
@@ -335,7 +336,7 @@ fun YtdlpScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
-                            Icon(Icons.Default.Videocam, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Videocam, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         }
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -366,8 +367,8 @@ fun YtdlpScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
                             .padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -401,7 +402,7 @@ fun YtdlpScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(CyberSurfaceElevated)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
                         .padding(12.dp)
                 ) {
                     if (state.isDownloading) {
@@ -411,12 +412,12 @@ fun YtdlpScreen(
                                 .fillMaxWidth()
                                 .height(6.dp)
                                 .clip(RoundedCornerShape(3.dp)),
-                            color = NeonCyan,
-                            trackColor = CyberSurfaceBorder
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                     }
-                    Text(state.statusLog, style = MaterialTheme.typography.bodyMedium, color = NeonCyan)
+                    Text(state.statusLog, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -444,8 +445,8 @@ fun YtdlpScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(CyberSurface)
-                        .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(12.dp))
+                        .background(Color.White.copy(alpha = 0.06f))
+                        .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
                         .clickable {
                             viewModel.playDownloaded(fileItem)
                             onOpenPlayer()
@@ -457,7 +458,7 @@ fun YtdlpScreen(
                         modifier = Modifier
                             .size(width = 56.dp, height = 42.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(CyberSurfaceElevated),
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)),
                         contentAlignment = Alignment.Center
                     ) {
                         if (!fileItem.thumbnailUrl.isNullOrBlank()) {
@@ -471,7 +472,7 @@ fun YtdlpScreen(
                             Icon(
                                 imageVector = if (fileItem.isVideo) Icons.Default.Videocam else Icons.Default.Audiotrack,
                                 contentDescription = null,
-                                tint = NeonCyan
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -487,7 +488,7 @@ fun YtdlpScreen(
                     IconButton(onClick = { itemToDelete = fileItem }) {
                         Icon(Icons.Default.Delete, contentDescription = "Hapus", tint = CyberPink)
                     }
-                    Icon(Icons.Default.PlayArrow, contentDescription = "Putar", tint = NeonCyan)
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Putar", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -496,7 +497,7 @@ fun YtdlpScreen(
     itemToDelete?.let { target ->
         AlertDialog(
             onDismissRequest = { itemToDelete = null },
-            containerColor = CyberSurface,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Hapus File Unduhan?", color = TextPrimary) },
             text = { Text("Hapus '${target.title}' secara permanen dari penyimpanan?", color = TextSecondary) },
             confirmButton = {

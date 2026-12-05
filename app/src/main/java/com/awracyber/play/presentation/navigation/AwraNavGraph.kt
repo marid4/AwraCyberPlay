@@ -108,7 +108,7 @@ fun AwraMainShell(
                                 onOpenFullPlayer = { navController.navigate(AwraRoute.Player.route) }
                             )
                         }
-                        NavigationBar(containerColor = CyberSurface) {
+                        NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                             bottomItems.forEach { dest ->
                                 val selected = currentRoute == dest.route
                                 NavigationBarItem(
@@ -125,8 +125,8 @@ fun AwraMainShell(
                                     },
                                     label = { Text(dest.label) },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = NeonCyan,
-                                        selectedTextColor = NeonCyan,
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
                                         indicatorColor = NeonPurple.copy(alpha = 0.24f),
                                         unselectedIconColor = TextSecondary,
                                         unselectedTextColor = TextSecondary

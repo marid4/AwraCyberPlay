@@ -63,13 +63,24 @@ class PlayerViewModel @Inject constructor(
                 progress = 0f,
                 message = if (audioOnly) "Mengunduh Audio MP3..." else "Mengunduh Video MP4..."
             )
+            val targetUrl = if (!item.videoId.isNullOrBlank()) {
+                "https://www.youtube.com/watch?v=${item.videoId}"
+            } else {
+                item.mediaUri
+            }
+            val cleanName = if (item.id.startsWith("jx_") || item.category?.contains("JOOX", true) == true) {
+                "${item.artistOrChannel} - ${item.title}"
+            } else {
+                item.title
+            }
             ytdlpManager.download(
-                url = item.mediaUri,
+                url = targetUrl,
                 mode = YtdlpDownloadMode.SINGLE,
                 audioOnly = audioOnly,
                 mp3BitrateKbps = 320,
                 videoMaxHeight = 720,
                 processId = activeDownloadId,
+                preferredFileName = cleanName,
                 onProgress = { pct, _ ->
                     _downloadState.update { it.copy(progress = pct) }
                 }

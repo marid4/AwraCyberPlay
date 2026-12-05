@@ -36,6 +36,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Slider
@@ -67,7 +68,7 @@ import com.awracyber.play.presentation.theme.AppColorTheme
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.CyberSurfaceBorder
+import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.CyberSurfaceElevated
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple
@@ -114,7 +115,7 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CyberBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(top = 14.dp)
     ) {
         Text(
@@ -162,8 +163,8 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -178,13 +179,13 @@ fun SettingsScreen(
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = theme.primary.copy(alpha = 0.25f),
                                         selectedLabelColor = theme.primary,
-                                        containerColor = CyberSurfaceElevated,
+                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
                                         labelColor = TextSecondary
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = selected,
-                                        borderColor = CyberSurfaceBorder,
+                                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                                         selectedBorderColor = theme.primary
                                     )
                                 )
@@ -195,15 +196,15 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
                             text = "Login Akun & API Key",
                             style = MaterialTheme.typography.titleMedium,
-                            color = NeonCyan,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
 
@@ -234,7 +235,7 @@ fun SettingsScreen(
                             } else {
                                 Button(
                                     onClick = { activeAuthProvider = AuthProvider.YOUTUBE },
-                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                                 ) {
                                     Text("Login Google", color = TextPrimary)
                                 }
@@ -268,7 +269,7 @@ fun SettingsScreen(
                             } else {
                                 Button(
                                     onClick = { activeAuthProvider = AuthProvider.JOOX },
-                                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
                                     Text("Login JOOX", color = CyberBackground, fontWeight = FontWeight.Bold)
                                 }
@@ -290,7 +291,7 @@ fun SettingsScreen(
                                 viewModel.setYouTubeApiKey(apiKeyInput)
                                 Toast.makeText(context, "API Key YouTube disimpan", Toast.LENGTH_SHORT).show()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Text("Simpan API Key", color = CyberBackground, fontWeight = FontWeight.Bold)
                         }
@@ -301,8 +302,8 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -324,7 +325,7 @@ fun SettingsScreen(
                             }
                             Button(
                                 onClick = { folderPickerLauncher.launch(null) },
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
                                 Icon(Icons.Default.CreateNewFolder, contentDescription = null, tint = CyberBackground)
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -339,7 +340,7 @@ fun SettingsScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(CyberSurfaceElevated)
+                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
@@ -357,7 +358,7 @@ fun SettingsScreen(
                                 }
                             }
                             TextButton(onClick = viewModel::clearMusicFolderUris) {
-                                Text("Reset ke Scan Otomatis", color = NeonPurple)
+                                Text("Reset ke Scan Otomatis", color = MaterialTheme.colorScheme.secondary)
                             }
                         }
 
@@ -372,7 +373,7 @@ fun SettingsScreen(
                             }
                             Button(
                                 onClick = { showLacunaEditor = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                             ) {
                                 Text("Buka", color = TextPrimary)
                             }
@@ -386,12 +387,12 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Efek Audio Hi-Fi (JetAudio Style)", style = MaterialTheme.typography.titleMedium, color = NeonCyan, fontWeight = FontWeight.Bold)
+                        Text("Efek Audio Hi-Fi (JetAudio Style)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text("X-Bass, X-Wide Stereo, AGC Gain & Space Reverb", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
 
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -400,10 +401,10 @@ fun SettingsScreen(
                                 value = settings.bassBoostStrength.toFloat(),
                                 onValueChange = { viewModel.updateDspEffects(bassStrength = it.roundToInt()) },
                                 valueRange = 0f..1000f,
-                                colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
+                                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.secondary, inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                                 modifier = Modifier.weight(1f)
                             )
-                            Text("${settings.bassBoostStrength / 10}%", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
+                            Text("${settings.bassBoostStrength / 10}%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -412,10 +413,10 @@ fun SettingsScreen(
                                 value = settings.virtualizerStrength.toFloat(),
                                 onValueChange = { viewModel.updateDspEffects(virtualizerStrength = it.roundToInt()) },
                                 valueRange = 0f..1000f,
-                                colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
+                                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.secondary, inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                                 modifier = Modifier.weight(1f)
                             )
-                            Text("${settings.virtualizerStrength / 10}%", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
+                            Text("${settings.virtualizerStrength / 10}%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -424,10 +425,10 @@ fun SettingsScreen(
                                 value = settings.loudnessGainMb.toFloat(),
                                 onValueChange = { viewModel.updateDspEffects(loudnessMb = it.roundToInt()) },
                                 valueRange = 0f..1000f,
-                                colors = SliderDefaults.colors(thumbColor = NeonCyan, activeTrackColor = NeonPurple, inactiveTrackColor = CyberSurfaceBorder),
+                                colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.secondary, inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)),
                                 modifier = Modifier.weight(1f)
                             )
-                            Text("+${settings.loudnessGainMb / 100}dB", color = NeonCyan, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
+                            Text("+${settings.loudnessGainMb / 100}dB", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(40.dp))
                         }
 
                         Text("Reverb / Akustik Ruang", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
@@ -440,8 +441,8 @@ fun SettingsScreen(
                                     label = { Text(label) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
-                                        selectedLabelColor = NeonCyan,
-                                        containerColor = CyberSurfaceElevated,
+                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
                                         labelColor = TextSecondary
                                     )
                                 )
@@ -454,22 +455,22 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .padding(14.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = NeonCyan)
+                            Icon(Icons.Default.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(8.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Equalizer 10-Band", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                 Text(
                                     "Preset aktif: ${settings.eqPresetName}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = NeonCyan
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                             Switch(
@@ -477,7 +478,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setEqEnabled,
                                 colors = SwitchDefaults.colors(
                                     checkedThumbColor = CyberBackground,
-                                    checkedTrackColor = NeonCyan
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary
                                 )
                             )
                         }
@@ -501,15 +502,15 @@ fun SettingsScreen(
                                     label = { Text("★ ${custom.name}") },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = NeonCyan.copy(alpha = 0.28f),
-                                        selectedLabelColor = NeonCyan,
-                                        containerColor = CyberSurfaceElevated,
+                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
                                         labelColor = TextPrimary
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = selected,
                                         borderColor = NeonPurple,
-                                        selectedBorderColor = NeonCyan
+                                        selectedBorderColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
@@ -521,15 +522,15 @@ fun SettingsScreen(
                                     label = { Text(preset.name) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = NeonPurple.copy(alpha = 0.28f),
-                                        selectedLabelColor = NeonCyan,
-                                        containerColor = CyberSurfaceElevated,
+                                        selectedLabelColor = MaterialTheme.colorScheme.primary,
+                                        containerColor = MaterialTheme.colorScheme.surfaceElevated,
                                         labelColor = TextSecondary
                                     ),
                                     border = FilterChipDefaults.filterChipBorder(
                                         enabled = true,
                                         selected = selected,
-                                        borderColor = CyberSurfaceBorder,
-                                        selectedBorderColor = NeonCyan
+                                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                                        selectedBorderColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
@@ -539,7 +540,7 @@ fun SettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { showSavePresetDialog = true },
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                             ) {
                                 Text("Simpan Preset Manual", color = TextPrimary)
                             }
@@ -574,9 +575,9 @@ fun SettingsScreen(
                                     valueRange = -12f..12f,
                                     enabled = settings.eqEnabled,
                                     colors = SliderDefaults.colors(
-                                        thumbColor = NeonCyan,
-                                        activeTrackColor = NeonPurple,
-                                        inactiveTrackColor = CyberSurfaceBorder
+                                        thumbColor = MaterialTheme.colorScheme.primary,
+                                        activeTrackColor = MaterialTheme.colorScheme.secondary,
+                                        inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
                                     ),
                                     modifier = Modifier.weight(1f)
                                 )
@@ -617,8 +618,8 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .padding(14.dp)
                     ) {
                         Text("Cache Scraper YouTube", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
@@ -634,13 +635,13 @@ fun SettingsScreen(
                                 viewModel.clearYouTubeCache()
                                 cacheClearedMsg = true
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                         ) {
                             Text("Bersihkan Cache YouTube", color = TextPrimary)
                         }
                         if (cacheClearedMsg) {
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("Cache berhasil dibersihkan.", color = NeonCyan, style = MaterialTheme.typography.labelMedium)
+                            Text("Cache berhasil dibersihkan.", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
@@ -650,14 +651,14 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(CyberSurface)
-                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                             .padding(14.dp)
                     ) {
                         Text(
                             text = "NexSpin v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.titleMedium,
-                            color = NeonCyan,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -670,14 +671,14 @@ fun SettingsScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = viewModel::checkGitHubUpdate,
-                                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) {
                                 Text("Cek Update GitHub", color = CyberBackground, fontWeight = FontWeight.Bold)
                             }
                             if (pendingUpdate != null) {
                                 Button(
                                     onClick = viewModel::installPendingUpdate,
-                                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple)
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
                                 ) {
                                     Text("Install v${pendingUpdate?.latestVersion}", color = TextPrimary)
                                 }
@@ -685,13 +686,41 @@ fun SettingsScreen(
                         }
                         updateStatus?.let { status ->
                             Spacer(modifier = Modifier.height(8.dp))
-                            Text(status, color = NeonCyan, style = MaterialTheme.typography.labelMedium)
+                            Text(status, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "Pemutar audio & video lokal berbasis Media3 ExoPlayer dengan NewPipeExtractor, YTDLP, Auto Lyric LRCLIB, Equalizer 10-Band, dan Efek Audio Hi-Fi.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
+                        )
+                    }
+
+                    // About NexPlay / NexSpin
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.06f))
+                            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "About NexPlay (NexSpin)",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "NexSpin (NexPlay) — Musik & Spirit adalah pemutar audio Hi-Fi & video modern dengan tema Glassmorphism, YouTube Music & JOOX Indonesia, Equalizer 10-Band + Efek Audio JetAudio (X-Bass, X-Wide, AGC, Reverb), Auto Lyric LRCLIB + Floating Lyric 3 baris, serta YTDLP Downloader.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                        Text(
+                            text = "Engine: Media3 ExoPlayer • NewPipeExtractor • yt-dlp + FFmpeg • Room & Hilt",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary
                         )
                     }
                 }
@@ -703,7 +732,7 @@ fun SettingsScreen(
         var presetNameInput by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showSavePresetDialog = false },
-            containerColor = CyberSurface,
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Simpan Preset Equalizer", color = TextPrimary) },
             text = {
                 OutlinedTextField(
@@ -721,7 +750,7 @@ fun SettingsScreen(
                         showSavePresetDialog = false
                         Toast.makeText(context, "Preset '$presetNameInput' disimpan", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text("Simpan", color = CyberBackground, fontWeight = FontWeight.Bold)
                 }
@@ -765,8 +794,8 @@ private fun SettingSwitchCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(CyberSurface)
-            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -779,7 +808,7 @@ private fun SettingSwitchCard(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = CyberBackground,
-                checkedTrackColor = NeonCyan
+                checkedTrackColor = MaterialTheme.colorScheme.primary
             )
         )
     }

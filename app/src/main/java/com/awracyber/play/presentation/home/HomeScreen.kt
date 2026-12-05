@@ -62,7 +62,7 @@ import com.awracyber.play.presentation.components.CyberLoadingView
 import com.awracyber.play.presentation.components.CyberMediaRow
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.CyberSurfaceBorder
+import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.CyberSurfaceElevated
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.NeonPurple
@@ -101,7 +101,7 @@ fun HomeScreen(
                     colors = if (isJoox) {
                         listOf(Color(0xFF0A241A), CyberBackground, CyberBackground)
                     } else {
-                        listOf(Color(0xFF1A102B), CyberBackground, CyberBackground)
+                        listOf(MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f), MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
                     }
                 )
             )
@@ -143,7 +143,7 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(CyberSurfaceElevated)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
                         .border(1.dp, (if (isJoox) jooxGreen else NeonCyan).copy(alpha = 0.55f), RoundedCornerShape(6.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
@@ -174,7 +174,7 @@ fun HomeScreen(
                     Text(
                         text = if (isJoox) "Ke YouTube" else "Ke JOOX",
                         style = MaterialTheme.typography.labelSmall,
-                        color = NeonCyan
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -195,7 +195,7 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(CyberSurfaceElevated)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
                     .border(1.dp, jooxGreen.copy(alpha = 0.4f), RoundedCornerShape(24.dp))
                     .clickable(onClick = onNavigateToSearch)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -243,7 +243,7 @@ fun HomeScreen(
                                 )
                                 .border(
                                     1.5.dp,
-                                    if (active) jooxGreen else CyberSurfaceBorder,
+                                    if (active) jooxGreen else MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                                     CircleShape
                                 ),
                             contentAlignment = Alignment.Center
@@ -414,7 +414,7 @@ fun HomeScreen(
                                             modifier = Modifier
                                                 .size(100.dp)
                                                 .clip(CircleShape)
-                                                .background(CyberSurface)
+                                                .background(Color.White.copy(alpha = 0.06f))
                                                 .border(2.dp, jooxGreen.copy(alpha = 0.65f), CircleShape),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -517,13 +517,13 @@ fun HomeScreen(
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = TextPrimary,
                         selectedLabelColor = CyberBackground,
-                        containerColor = CyberSurfaceElevated.copy(alpha = 0.78f),
+                        containerColor = MaterialTheme.colorScheme.surfaceElevated.copy(alpha = 0.78f),
                         labelColor = TextPrimary
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = selected,
-                        borderColor = CyberSurfaceBorder,
+                        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                         selectedBorderColor = TextPrimary
                     )
                 )
@@ -784,7 +784,7 @@ private fun SectionHeaderWithPlayAll(
             onClick = onPlayAll,
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
         ) {
-            Text("Putar semua", color = NeonCyan, style = MaterialTheme.typography.labelMedium)
+            Text("Putar semua", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
@@ -888,7 +888,7 @@ private fun YtMusicQuickPickRow(
             modifier = Modifier
                 .size(52.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(CyberSurface),
+                .background(Color.White.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center
         ) {
             if (!item.thumbnailUrl.isNullOrBlank()) {
@@ -899,7 +899,7 @@ private fun YtMusicQuickPickRow(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Icon(Icons.Default.Audiotrack, contentDescription = null, tint = NeonCyan)
+                Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
         if (rank != null) {
@@ -954,8 +954,8 @@ private fun YtMusicSquareCard(
             modifier = Modifier
                 .size(132.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(10.dp)),
+                .background(Color.White.copy(alpha = 0.06f))
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (!item.thumbnailUrl.isNullOrBlank()) {
@@ -966,7 +966,7 @@ private fun YtMusicSquareCard(
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
-                Icon(Icons.Default.Audiotrack, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(36.dp))
+                Icon(Icons.Default.Audiotrack, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(36.dp))
             }
             Box(
                 modifier = Modifier
@@ -977,7 +977,7 @@ private fun YtMusicSquareCard(
                     .background(CyberBackground.copy(alpha = 0.78f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
@@ -1013,8 +1013,8 @@ private fun YtMusicWideVideoCard(
                 .fillMaxWidth()
                 .height(135.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(12.dp)),
+                .background(Color.White.copy(alpha = 0.06f))
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
             if (!item.thumbnailUrl.isNullOrBlank()) {
@@ -1036,7 +1036,7 @@ private fun YtMusicWideVideoCard(
                 Text(
                     text = item.durationText,
                     style = MaterialTheme.typography.labelSmall,
-                    color = NeonCyan
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }

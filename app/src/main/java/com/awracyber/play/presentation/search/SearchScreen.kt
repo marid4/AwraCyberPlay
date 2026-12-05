@@ -53,7 +53,7 @@ import com.awracyber.play.presentation.components.CyberMediaRow
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
-import com.awracyber.play.presentation.theme.CyberSurfaceBorder
+import com.awracyber.play.presentation.theme.MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
 import com.awracyber.play.presentation.theme.NeonCyan
 import com.awracyber.play.presentation.theme.TextPrimary
 import com.awracyber.play.presentation.theme.TextSecondary
@@ -71,7 +71,7 @@ fun SearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(CyberBackground)
+            .background(MaterialTheme.colorScheme.background)
             .padding(top = 16.dp)
     ) {
         Text(
@@ -88,8 +88,8 @@ fun SearchScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(CyberSurface)
-                .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                .background(Color.White.copy(alpha = 0.06f))
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), RoundedCornerShape(14.dp))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -129,7 +129,7 @@ fun SearchScreen(
                     color = TextSecondary
                 )
             },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = NeonCyan) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
                     IconButton(onClick = { viewModel.onQueryChange("") }) {
@@ -143,7 +143,7 @@ fun SearchScreen(
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = if (state.selectedPlatform == SearchPlatform.JOOX) jooxGreen else NeonCyan,
-                unfocusedBorderColor = CyberSurfaceBorder,
+                unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                 focusedContainerColor = CyberSurface,
                 unfocusedContainerColor = CyberSurface,
                 focusedTextColor = TextPrimary,
@@ -174,7 +174,7 @@ fun SearchScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Histori Pencarian Terbaru", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+                            Text("Histori Pencarian Terbaru", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             TextButton(onClick = viewModel::clearSearchHistory) {
                                 Text("Hapus Semua", color = CyberPink, style = MaterialTheme.typography.labelSmall)
                             }
@@ -185,7 +185,7 @@ fun SearchScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(CyberSurface)
+                                .background(Color.White.copy(alpha = 0.06f))
                                 .clickable { viewModel.submitSearch(historyQuery) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -204,7 +204,7 @@ fun SearchScreen(
                                 onClick = { viewModel.onQueryChange(historyQuery) },
                                 modifier = Modifier.size(28.dp)
                             ) {
-                                Icon(Icons.Default.NorthWest, contentDescription = "Isi Pencarian", tint = NeonCyan, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.NorthWest, contentDescription = "Isi Pencarian", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                             }
                             IconButton(
                                 onClick = { viewModel.removeSearchHistory(historyQuery) },
