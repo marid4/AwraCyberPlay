@@ -448,6 +448,11 @@ class PlaybackManager @Inject constructor(
         if (controller.isPlaying) controller.pause() else controller.play()
     }
 
+    fun pause() {
+        _controllerFlow.value?.pause()
+        _uiState.update { it.copy(isPlaying = false) }
+    }
+
     fun seekTo(positionMs: Long) {
         if (_uiState.value.useEmbedFallback) return
         val controller = _controllerFlow.value ?: return
