@@ -37,6 +37,7 @@ class SettingsRepositoryImpl @Inject constructor(
         dataStore.setJooxAuth(loggedIn, cookie)
     override suspend fun setAudioDspEffects(bassBoost: Int, virtualizer: Int, loudnessMb: Int, reverbPreset: Int) =
         dataStore.setAudioDspEffects(bassBoost, virtualizer, loudnessMb, reverbPreset)
+    override suspend fun setAppThemeName(themeName: String) = dataStore.setAppThemeName(themeName)
     override suspend fun setYtdlpDownloadDir(path: String) =
         dataStore.setYtdlpDownloadDir(path)
 }

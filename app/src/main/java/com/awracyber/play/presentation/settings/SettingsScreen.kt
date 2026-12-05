@@ -63,6 +63,7 @@ import com.awracyber.play.BuildConfig
 import com.awracyber.play.presentation.components.AuthProvider
 import com.awracyber.play.presentation.components.GoogleAuthWebViewDialog
 import com.awracyber.play.presentation.components.LacunaTagEditorDialog
+import com.awracyber.play.presentation.theme.AppColorTheme
 import com.awracyber.play.presentation.theme.CyberBackground
 import com.awracyber.play.presentation.theme.CyberPink
 import com.awracyber.play.presentation.theme.CyberSurface
@@ -156,6 +157,40 @@ fun SettingsScreen(
         ) {
             when (selectedTab) {
                 SettingsTab.AKUN -> {
+                    // 3 Color Themes Selector
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(CyberSurface)
+                            .border(1.dp, CyberSurfaceBorder, RoundedCornerShape(14.dp))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Tema Warna NexSpin (3 Pilihan)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(AppColorTheme.entries) { theme ->
+                                val selected = settings.appThemeName == theme.name
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { viewModel.setAppThemeName(theme.name) },
+                                    label = { Text(theme.label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = theme.primary.copy(alpha = 0.25f),
+                                        selectedLabelColor = theme.primary,
+                                        containerColor = CyberSurfaceElevated,
+                                        labelColor = TextSecondary
+                                    ),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = selected,
+                                        borderColor = CyberSurfaceBorder,
+                                        selectedBorderColor = theme.primary
+                                    )
+                                )
+                            }
+                        }
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -620,7 +655,7 @@ fun SettingsScreen(
                             .padding(14.dp)
                     ) {
                         Text(
-                            text = "AwraCyberPlay v${BuildConfig.VERSION_NAME}",
+                            text = "NexSpin v${BuildConfig.VERSION_NAME}",
                             style = MaterialTheme.typography.titleMedium,
                             color = NeonCyan,
                             fontWeight = FontWeight.Bold

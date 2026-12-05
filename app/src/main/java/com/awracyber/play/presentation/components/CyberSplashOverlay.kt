@@ -2,6 +2,7 @@ package com.awracyber.play.presentation.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -9,8 +10,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,14 +19,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,15 +34,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.awracyber.play.presentation.theme.CyberBackground
-import com.awracyber.play.presentation.theme.CyberSurfaceElevated
-import com.awracyber.play.presentation.theme.NeonCyan
-import com.awracyber.play.presentation.theme.NeonPurple
 import com.awracyber.play.presentation.theme.TextPrimary
 import kotlinx.coroutines.delay
 
@@ -60,7 +57,7 @@ fun CyberSplashOverlay(
     LaunchedEffect(visible) {
         if (visible) {
             startAnim = true
-            delay(1500L)
+            delay(1800L)
             onFinished()
         }
     }
@@ -76,7 +73,13 @@ fun CyberSplashOverlay(
         label = "splashAlpha"
     )
 
-    val infiniteTransition = rememberInfiniteTransition(label = "eqPulse")
+    val infiniteTransition = rememberInfiniteTransition(label = "cdSpin")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        label = "cdRotation"
+    )
     val bar1 by infiniteTransition.animateFloat(
         initialValue = 0.35f,
         targetValue = 1f,
@@ -96,6 +99,10 @@ fun CyberSplashOverlay(
         label = "b3"
     )
 
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val secondaryColor = MaterialTheme.colorScheme.secondary
+    val bgColor = MaterialTheme.colorScheme.background
+
     AnimatedVisibility(
         visible = visible,
         exit = fadeOut(animationSpec = tween(420))
@@ -105,7 +112,7 @@ fun CyberSplashOverlay(
                 .fillMaxSize()
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(Color(0xFF1E113A), CyberSurfaceElevated, CyberBackground)
+                        colors = listOf(secondaryColor.copy(alpha = 0.28f), bgColor, bgColor)
                     )
                 ),
             contentAlignment = Alignment.Center
@@ -116,34 +123,76 @@ fun CyberSplashOverlay(
                     .scale(scale)
                     .alpha(alpha)
             ) {
+                // Spinning CD Disc Logo
                 Box(
                     modifier = Modifier
-                        .size(116.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(
-                                listOf(NeonPurple.copy(alpha = 0.32f), NeonCyan.copy(alpha = 0.24f))
-                            )
-                        )
-                        .border(
-                            width = 2.5.dp,
-                            brush = Brush.linearGradient(listOf(NeonCyan, NeonPurple)),
-                            shape = CircleShape
-                        ),
+                        .size(136.dp)
+                        .rotate(rotation),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "AwraCyberPlay",
-                        tint = NeonCyan,
-                        modifier = Modifier.size(56.dp)
-                    )
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val r = size.minDimension / 2f
+                        // Disc base
+                        drawCircle(
+                            brush = Brush.sweepGradient(
+                                listOf(
+                                    Color(0xFF161B2E),
+                                    primaryColor.copy(alpha = 0.35f),
+                                    Color(0xFF161B2E),
+                                    secondaryColor.copy(alpha = 0.4f),
+                                    Color(0xFF161B2E)
+                                )
+                            ),
+                            radius = r
+                        )
+                        // Outer neon rim
+                        drawCircle(
+                            brush = Brush.linearGradient(listOf(primaryColor, secondaryColor)),
+                            radius = r - 3f,
+                            style = Stroke(width = 6f)
+                        )
+                        // Spinning light arc reflection
+                        drawArc(
+                            color = primaryColor,
+                            startAngle = 20f,
+                            sweepAngle = 70f,
+                            useCenter = false,
+                            topLeft = Offset(16f, 16f),
+                            size = Size(size.width - 32f, size.height - 32f),
+                            style = Stroke(width = 5f, cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = secondaryColor,
+                            startAngle = 200f,
+                            sweepAngle = 70f,
+                            useCenter = false,
+                            topLeft = Offset(16f, 16f),
+                            size = Size(size.width - 32f, size.height - 32f),
+                            style = Stroke(width = 5f, cap = StrokeCap.Round)
+                        )
+                        // Grooves
+                        drawCircle(
+                            color = Color.White.copy(alpha = 0.14f),
+                            radius = r * 0.62f,
+                            style = Stroke(width = 2f)
+                        )
+                        // Center spindle hole
+                        drawCircle(
+                            color = bgColor,
+                            radius = r * 0.24f
+                        )
+                        drawCircle(
+                            color = primaryColor,
+                            radius = r * 0.24f,
+                            style = Stroke(width = 4f)
+                        )
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "AwraCyberPlay",
+                    text = "NexSpin",
                     style = MaterialTheme.typography.displaySmall,
                     color = TextPrimary,
                     fontWeight = FontWeight.ExtraBold
@@ -152,15 +201,14 @@ fun CyberSplashOverlay(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "PREMIUM AUDIO & VIDEO PLAYER",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = NeonCyan,
+                    text = "Musik & Spirit",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = primaryColor,
                     fontWeight = FontWeight.SemiBold
                 )
 
                 Spacer(modifier = Modifier.height(22.dp))
 
-                // Animated Cyber Equalizer Bars
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.Bottom,
@@ -172,7 +220,7 @@ fun CyberSplashOverlay(
                                 .width(5.dp)
                                 .height((22 * fraction).dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(Brush.verticalGradient(listOf(NeonCyan, NeonPurple)))
+                                .background(Brush.verticalGradient(listOf(primaryColor, secondaryColor)))
                         )
                     }
                 }

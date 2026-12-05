@@ -155,6 +155,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setAppThemeName(themeName: String) {
+        viewModelScope.launch { settingsRepository.setAppThemeName(themeName) }
+    }
+
     fun clearYouTubeCache() {
         viewModelScope.launch { youTubeRepository.clearCache() }
     }

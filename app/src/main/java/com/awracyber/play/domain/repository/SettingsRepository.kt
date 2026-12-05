@@ -29,7 +29,8 @@ data class UserSettings(
     val youtubeApiKey: String = "",
     val recentSearches: List<String> = emptyList(),
     val ytdlpDownloadDir: String = "",
-    val ytdlpFolderPromptShown: Boolean = false
+    val ytdlpFolderPromptShown: Boolean = false,
+    val appThemeName: String = "CYBER_NEON"
 )
 
 interface SettingsRepository {
@@ -54,4 +55,5 @@ interface SettingsRepository {
     suspend fun setJooxAuth(loggedIn: Boolean, cookie: String)
     suspend fun setAudioDspEffects(bassBoost: Int, virtualizer: Int, loudnessMb: Int, reverbPreset: Int)
     suspend fun setYtdlpDownloadDir(path: String)
+    suspend fun setAppThemeName(themeName: String)
 }

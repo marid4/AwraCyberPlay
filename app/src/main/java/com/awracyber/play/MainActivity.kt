@@ -27,6 +27,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +45,7 @@ import com.awracyber.play.data.remote.update.AppUpdateInfo
 import com.awracyber.play.data.remote.update.GitHubUpdateChecker
 import com.awracyber.play.data.remote.ytdlp.YtdlpManager
 import com.awracyber.play.domain.repository.SettingsRepository
+import com.awracyber.play.domain.repository.UserSettings
 import com.awracyber.play.presentation.components.CyberSplashOverlay
 import com.awracyber.play.presentation.navigation.AwraMainShell
 import com.awracyber.play.presentation.player.PlaybackManager
@@ -86,7 +88,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            AwraCyberPlayTheme {
+            val userSettings by settingsRepository.settings.collectAsState(initial = UserSettings())
+            AwraCyberPlayTheme(themeName = userSettings.appThemeName) {
                 var showSplash by remember { mutableStateOf(true) }
                 var crashLog by remember { mutableStateOf(lastCrash) }
                 var showFirstInstallStorageDialog by remember { mutableStateOf(false) }

@@ -47,6 +47,7 @@ class UserPreferencesDataStore @Inject constructor(
         val RECENT_SEARCHES = stringPreferencesKey("recent_search_queries")
         val YTDLP_DIR = stringPreferencesKey("ytdlp_download_dir")
         val YTDLP_PROMPT_SHOWN = booleanPreferencesKey("ytdlp_folder_prompt_shown")
+        val APP_THEME = stringPreferencesKey("app_color_theme")
     }
 
     val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -84,7 +85,8 @@ class UserPreferencesDataStore @Inject constructor(
                 ?.filter { it.isNotEmpty() }
                 ?: emptyList(),
             ytdlpDownloadDir = prefs[Keys.YTDLP_DIR] ?: "",
-            ytdlpFolderPromptShown = prefs[Keys.YTDLP_PROMPT_SHOWN] ?: false
+            ytdlpFolderPromptShown = prefs[Keys.YTDLP_PROMPT_SHOWN] ?: false,
+            appThemeName = prefs[Keys.APP_THEME] ?: "CYBER_NEON"
         )
     }
 
@@ -230,6 +232,10 @@ class UserPreferencesDataStore @Inject constructor(
             prefs[Keys.LOUDNESS_MB] = loudnessMb.coerceIn(0, 1000)
             prefs[Keys.REVERB_PRESET] = reverbPreset.coerceIn(0, 6)
         }
+    }
+
+    suspend fun setAppThemeName(themeName: String) {
+        context.dataStore.edit { it[Keys.APP_THEME] = themeName }
     }
 
     suspend fun setYtdlpDownloadDir(path: String) {
