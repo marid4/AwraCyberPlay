@@ -230,6 +230,10 @@ private fun ManagerScreen(
     val hasIr = remember { irHelper.hasIrEmitter() }
     var remoteUseIr by remember { mutableStateOf(false) }
     var remoteText by remember { mutableStateOf("") }
+    val currentAppVersion = remember { GithubUpdater.getCurrentVersionName(context) }
+    var availableUpdate by remember { mutableStateOf<GithubReleaseInfo?>(null) }
+    var updateProgress by remember { mutableStateOf<Int?>(null) }
+    var checkingUpdate by remember { mutableStateOf(false) }
 
     var logs by remember { mutableStateOf(listOf("Aplikasi Mi TV 4A Manager siap. Masukkan IP lalu tekan Hubungkan.")) }
     val scope = rememberCoroutineScope()
@@ -237,6 +241,33 @@ private fun ManagerScreen(
     fun log(msg: String) {
         val time = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         logs = (logs + "[$time] $msg").takeLast(200)
+    }
+
+    fun checkForUpdates(manual: Boolean = false) {
+        if (checkingUpdate) return
+        checkingUpdate = true
+        scope.launch {
+            try {
+                if (manual) log("Memeriksa update dari GitHub (${GithubUpdater.REPO})...")
+                val rel = withContext(Dispatchers.IO) {
+                    GithubUpdater.checkLatestRelease(currentAppVersion)
+                }
+                if (rel != null) {
+                    availableUpdate = rel
+                    log("Update baru tersedia: ${rel.tagName}")
+                } else if (manual) {
+                    log("Aplikasi sudah versi terbaru (v$currentAppVersion).")
+                }
+            } catch (t: Throwable) {
+                if (manual) log("Gagal cek update: ${t.message}")
+            } finally {
+                checkingUpdate = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        checkForUpdates(manual = false)
     }
 
     fun runTask(block: suspend () -> String, onDone: (String) -> Unit = {}) {
@@ -574,7 +605,10 @@ private fun ManagerScreen(
                     onPair = {
                         val pp = pairingPort.toIntOrNull() ?: 0
                         runTask({ adb.pair(host, pp, pairingCode) })
-                    }
+                    },
+                    appVersion = currentAppVersion,
+                    checkingUpdate = checkingUpdate,
+                    onCheckUpdate = { checkForUpdates(manual = true) }
                 )
                 1 -> LauncherTab(
                     connected = connected,
@@ -882,6 +916,54 @@ private fun ManagerScreen(
         }
     }
 
+    availableUpdate?.let { rel ->
+        AlertDialog(
+            onDismissRequest = { if (updateProgress == null) availableUpdate = null },
+            title = { Text("Update Tersedia: ${rel.tagName}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Versi terpasang: v$currentAppVersion -> Terbaru: ${rel.tagName}", fontSize = 13.sp, color = Color(0xFF65D6B0))
+                    if (rel.notes.isNotBlank()) {
+                        Text(rel.notes.take(300), fontSize = 11.5.sp, color = Color.LightGray)
+                    }
+                    updateProgress?.let { pct ->
+                        LinearProgressIndicator(progress = { pct / 100f }, modifier = Modifier.fillMaxWidth())
+                        Text("Mengunduh update: $pct%", fontSize = 11.sp, color = Color(0xFF80CBC4))
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = updateProgress == null,
+                    onClick = {
+                        updateProgress = 0
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    GithubUpdater.downloadAndInstallUpdate(context, rel.apkUrl) { pct ->
+                                        scope.launch(Dispatchers.Main) { updateProgress = pct }
+                                    }
+                                }
+                                updateProgress = null
+                                availableUpdate = null
+                            } catch (t: Throwable) {
+                                updateProgress = null
+                                log("Gagal unduh update: ${t.message}")
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (updateProgress == null) "Unduh & Pasang" else "Mengunduh...", color = Color(0xFF65D6B0))
+                }
+            },
+            dismissButton = {
+                if (updateProgress == null) {
+                    TextButton(onClick = { availableUpdate = null }) { Text("Nanti") }
+                }
+            }
+        )
+    }
+
     if (showApplyConfirm) {
         AlertDialog(
             onDismissRequest = { showApplyConfirm = false },
@@ -932,7 +1014,10 @@ private fun KoneksiTab(
     onPairingCodeChange: (String) -> Unit,
     onConnect: () -> Unit,
     onScan: () -> Unit,
-    onPair: () -> Unit
+    onPair: () -> Unit,
+    appVersion: String,
+    checkingUpdate: Boolean,
+    onCheckUpdate: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -945,7 +1030,20 @@ private fun KoneksiTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("STATUS TV", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF65D6B0))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("STATUS TV • v$appVersion", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF65D6B0))
+                        OutlinedButton(
+                            onClick = onCheckUpdate,
+                            enabled = !checkingUpdate,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text(if (checkingUpdate) "Mengecek..." else "🔄 Cek Update", fontSize = 11.sp)
+                        }
+                    }
                     Text(tvDetails, color = Color.White, fontSize = 13.sp)
                 }
             }
