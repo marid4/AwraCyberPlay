@@ -44,6 +44,55 @@ object GithubUpdater {
         return false
     }
 
+
+    fun fetchLatestApkFromRepo(repo: String): GithubReleaseInfo? {
+        val url = URL("https://api.github.com/repos/$repo/releases/latest")
+        val conn = url.openConnection() as HttpURLConnection
+        conn.connectTimeout = 15000
+        conn.readTimeout = 15000
+        conn.setRequestProperty("Accept", "application/vnd.github+json")
+        conn.setRequestProperty("User-Agent", "MiTV4AManager")
+        val code = conn.responseCode
+        if (code != HttpURLConnection.HTTP_OK) {
+            conn.disconnect()
+            if (code == 404) return null
+            throw IOException("GitHub API HTTP $code")
+        }
+        val body = conn.inputStream.bufferedReader().use { it.readText() }
+        conn.disconnect()
+
+        val json = JSONObject(body)
+        val tag = json.optString("tag_name", "").trim()
+        val assets = json.optJSONArray("assets")
+        var releaseApk = ""
+        var anyApk = ""
+        if (assets != null) {
+            for (i in 0 until assets.length()) {
+                val item = assets.getJSONObject(i)
+                val name = item.optString("name", "")
+                val dl = item.optString("browser_download_url", "")
+                if (name.endsWith(".apk", ignoreCase = true) && dl.isNotBlank()) {
+                    if (name.contains("release", ignoreCase = true)) {
+                        releaseApk = dl
+                        break
+                    } else if (anyApk.isBlank()) {
+                        anyApk = dl
+                    }
+                }
+            }
+        }
+        val finalApkUrl = releaseApk.ifBlank { anyApk }
+        if (finalApkUrl.isBlank()) return null
+
+        return GithubReleaseInfo(
+            tagName = tag.ifBlank { "latest" },
+            title = json.optString("name", tag).ifBlank { tag },
+            notes = json.optString("body", "").take(400),
+            apkUrl = finalApkUrl,
+            htmlUrl = json.optString("html_url", "https://github.com/$repo/releases")
+        )
+    }
+
     fun checkLatestRelease(currentVersion: String): GithubReleaseInfo? {
         val url = URL("https://api.github.com/repos/$REPO/releases/latest")
         val conn = url.openConnection() as HttpURLConnection

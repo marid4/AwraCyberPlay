@@ -197,7 +197,7 @@ private fun ManagerScreen(
 ) {
     val context = LocalContext.current
     var selectedTab by remember { mutableStateOf(0) }
-    val tabTitles = listOf("Konek TV", "Ubah Launcher", "Ubah Background", "Debloat", "Remote TV")
+    val tabTitles = listOf("Konek TV", "Pasang Launcher", "Debloat", "Remote TV")
 
     var host by remember { mutableStateOf(prefs.getString("host", "") ?: "") }
     var port by remember { mutableStateOf(prefs.getString("port", "5555") ?: "5555") }
@@ -211,8 +211,7 @@ private fun ManagerScreen(
     var crashInfo by remember { mutableStateOf(initialCrash) }
 
     var tvScreenBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var selectedBgBitmap by remember { mutableStateOf<Bitmap?>(null) }
-    var activeLauncher by remember { mutableStateOf("") }
+
 
     var allPackages by remember { mutableStateOf<List<TvPackageItem>>(emptyList()) }
     var installedPkgs by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -234,6 +233,8 @@ private fun ManagerScreen(
     var availableUpdate by remember { mutableStateOf<GithubReleaseInfo?>(null) }
     var updateProgress by remember { mutableStateOf<Int?>(null) }
     var checkingUpdate by remember { mutableStateOf(false) }
+    var launcherReleaseTag by remember { mutableStateOf("") }
+    var fetchingLauncherRelease by remember { mutableStateOf(false) }
 
     var logs by remember { mutableStateOf(listOf("Aplikasi Mi TV 4A Manager siap. Masukkan IP lalu tekan Hubungkan.")) }
     val scope = rememberCoroutineScope()
@@ -266,8 +267,33 @@ private fun ManagerScreen(
         }
     }
 
+    fun fetchLatestLauncherRelease(manual: Boolean = false) {
+        if (fetchingLauncherRelease) return
+        fetchingLauncherRelease = true
+        scope.launch {
+            try {
+                if (manual) log("Mengambil release terbaru dari marid4/MiTV4a-Launcher...")
+                val rel = withContext(Dispatchers.IO) {
+                    GithubUpdater.fetchLatestApkFromRepo("marid4/MiTV4a-Launcher")
+                }
+                if (rel != null) {
+                    launcherUrl = rel.apkUrl
+                    launcherReleaseTag = rel.tagName
+                    if (manual) log("URL diperbarui ke release terbaru: ${rel.tagName}")
+                } else if (manual) {
+                    log("Tidak ditemukan file APK pada release terbaru marid4/MiTV4a-Launcher.")
+                }
+            } catch (t: Throwable) {
+                if (manual) log("Gagal mengambil release launcher: ${t.message}")
+            } finally {
+                fetchingLauncherRelease = false
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         checkForUpdates(manual = false)
+        fetchLatestLauncherRelease(manual = false)
     }
 
     fun runTask(block: suspend () -> String, onDone: (String) -> Unit = {}) {
@@ -384,19 +410,6 @@ private fun ManagerScreen(
         }
     }
 
-    fun queryActiveLauncher() {
-        if (host.isBlank()) return
-        val p = port.toIntOrNull() ?: 5555
-        runTask({
-            val out = adb.shell(host, p, "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME", tls)
-            val comp = out.lineSequence().map { it.trim() }.firstOrNull { it.contains("/") } ?: out.trim()
-            withContext(Dispatchers.Main) {
-                activeLauncher = comp
-            }
-            "Launcher aktif: $comp"
-        })
-    }
-
     fun scanPackages() {
         if (host.isBlank()) {
             log("Masukkan IP TV terlebih dahulu.")
@@ -472,41 +485,6 @@ private fun ManagerScreen(
         }
     }
 
-    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            val p = port.toIntOrNull() ?: 5555
-            runTask({
-                log("Membaca file background dari HP...")
-                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw IllegalStateException("Gagal membaca berkas gambar yang dipilih.")
-                
-                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                withContext(Dispatchers.Main) {
-                    selectedBgBitmap = bmp
-                }
-
-                val res = adb.setWallpaper(host, p, bytes, tls) { progress ->
-                    log(progress)
-                }
-
-                // Ambil info launcher aktif dan perbarui layar TV
-                delay(400)
-                try {
-                    val out = adb.shell(host, p, "cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME", tls)
-                    val comp = out.lineSequence().map { it.trim() }.firstOrNull { it.contains("/") } ?: out.trim()
-                    val screenBytes = adb.captureScreen(host, p, tls)
-                    val screenBmp = BitmapFactory.decodeByteArray(screenBytes, 0, screenBytes.size)
-                    withContext(Dispatchers.Main) {
-                        activeLauncher = comp
-                        if (screenBmp != null) tvScreenBitmap = screenBmp
-                    }
-                } catch (_: Throwable) {}
-
-                res
-            })
-        }
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -551,9 +529,6 @@ private fun ManagerScreen(
                     selected = selectedTab == index,
                     onClick = {
                         selectedTab = index
-                        if (index == 2 && connected) {
-                            queryActiveLauncher()
-                        }
                     },
                     text = {
                         Text(
@@ -597,7 +572,6 @@ private fun ManagerScreen(
                                 connected = true
                                 tvDetails = info
                             }
-                            queryActiveLauncher()
                             info
                         })
                     },
@@ -614,8 +588,11 @@ private fun ManagerScreen(
                     connected = connected,
                     busy = busy,
                     launcherUrl = launcherUrl,
+                    launcherReleaseTag = launcherReleaseTag,
+                    fetchingLauncherRelease = fetchingLauncherRelease,
                     tvScreenBitmap = tvScreenBitmap,
                     onLauncherUrlChange = { launcherUrl = it },
+                    onFetchLatestRelease = { fetchLatestLauncherRelease(manual = true) },
                     onPickApk = {
                         launcherPicker.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
                     },
@@ -704,46 +681,7 @@ private fun ManagerScreen(
                     onShareScreen = { tvScreenBitmap?.let { shareTvScreen(it) } },
                     onSaveScreenJpg = { tvScreenBitmap?.let { saveTvScreenJpg(it) } }
                 )
-                2 -> BackgroundTab(
-                    connected = connected,
-                    busy = busy,
-                    selectedBgBitmap = selectedBgBitmap,
-                    tvScreenBitmap = tvScreenBitmap,
-                    activeLauncher = activeLauncher,
-                    onPickWallpaper = {
-                        wallpaperPicker.launch(arrayOf("image/*"))
-                    },
-                    onApplyToProjectivy = {
-                        val p = port.toIntOrNull() ?: 5555
-                        runTask({
-                            log("Menerapkan background ke Projectivy Launcher...")
-                            adb.shell(host, p, "am start -a android.intent.action.ATTACH_DATA -d file:///sdcard/wallpaper.jpg -t image/* -p com.spocky.projengmenu", tls)
-                            delay(500)
-                            captureTvScreen()
-                            "Perintah penerapan dikirim ke Projectivy."
-                        })
-                    },
-                    onOpenLauncherSettings = {
-                        val p = port.toIntOrNull() ?: 5555
-                        runTask({
-                            adb.shell(host, p, "am start -n com.spocky.projengmenu/.ui.settings.SettingsActivity 2>/dev/null || am start -a android.settings.SETTINGS", tls)
-                            "Membuka menu pengaturan di layar TV."
-                        })
-                    },
-                    onRefreshTvScreen = { captureTvScreen() },
-                    onShareScreen = { tvScreenBitmap?.let { shareTvScreen(it) } },
-                    onSaveScreenJpg = { tvScreenBitmap?.let { saveTvScreenJpg(it) } },
-                    onSendHomeKey = {
-                        val p = port.toIntOrNull() ?: 5555
-                        runTask({
-                            adb.shell(host, p, "input keyevent KEYCODE_HOME", tls)
-                            delay(400)
-                            captureTvScreen()
-                            "Perintah KEYCODE_HOME terkirim ke TV."
-                        })
-                    }
-                )
-                3 -> DebloatTab(
+                2 -> DebloatTab(
                     connected = connected,
                     busy = busy,
                     packages = allPackages,
@@ -789,7 +727,7 @@ private fun ManagerScreen(
                     },
                     onScanPackages = { scanPackages() }
                 )
-                4 -> RemoteTab(
+                3 -> RemoteTab(
                     connected = connected,
                     busy = busy,
                     hasIr = hasIr,
@@ -1134,8 +1072,11 @@ private fun LauncherTab(
     connected: Boolean,
     busy: Boolean,
     launcherUrl: String,
+    launcherReleaseTag: String,
+    fetchingLauncherRelease: Boolean,
     tvScreenBitmap: Bitmap?,
     onLauncherUrlChange: (String) -> Unit,
+    onFetchLatestRelease: () -> Unit,
     onPickApk: () -> Unit,
     onDownloadInstall: () -> Unit,
     onCaptureScreen: () -> Unit,
@@ -1304,7 +1245,27 @@ private fun LauncherTab(
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A2427)), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Opsi 2: Unduh Langsung dari Link", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Opsi 2: Unduh dari GitHub Release", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = if (launcherReleaseTag.isNotBlank()) "marid4/MiTV4a-Launcher ($launcherReleaseTag)" else "marid4/MiTV4a-Launcher (latest)",
+                                fontSize = 10.5.sp,
+                                color = Color(0xFF65D6B0)
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = onFetchLatestRelease,
+                            enabled = !fetchingLauncherRelease,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text(if (fetchingLauncherRelease) "Memuat..." else "🔄 Release Terbaru", fontSize = 10.5.sp)
+                        }
+                    }
                     OutlinedTextField(
                         value = launcherUrl,
                         onValueChange = onLauncherUrlChange,
@@ -1326,181 +1287,6 @@ private fun LauncherTab(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("⬇️ Unduh & Pasang ke TV (Auto Home)")
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BackgroundTab(
-    connected: Boolean,
-    busy: Boolean,
-    selectedBgBitmap: Bitmap?,
-    tvScreenBitmap: Bitmap?,
-    activeLauncher: String,
-    onPickWallpaper: () -> Unit,
-    onApplyToProjectivy: () -> Unit,
-    onOpenLauncherSettings: () -> Unit,
-    onRefreshTvScreen: () -> Unit,
-    onShareScreen: () -> Unit,
-    onSaveScreenJpg: () -> Unit,
-    onSendHomeKey: () -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text("UBAH BACKGROUND TV", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF65D6B0))
-            Text(
-                "Pilih foto atau gambar dari HP untuk dijadikan background TV Anda.",
-                color = Color.LightGray,
-                fontSize = 12.sp
-            )
-        }
-
-        // Preview Background yang Dipilih di HP
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A2427)), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("1. Gambar Background Terpilih", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                    
-                    if (selectedBgBitmap != null) {
-                        Image(
-                            bitmap = selectedBgBitmap.asImageBitmap(),
-                            contentDescription = "Preview Background HP",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.Black)
-                        )
-                        Text(
-                            "Resolusi: ${selectedBgBitmap.width} x ${selectedBgBitmap.height} piksel. Berkas tersimpan di TV pada /sdcard/wallpaper.jpg",
-                            color = Color(0xFF65D6B0),
-                            fontSize = 11.sp
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(120.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFF101719)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Belum ada gambar yang dipilih", color = Color.Gray, fontSize = 12.sp)
-                        }
-                    }
-
-                    Button(
-                        onClick = onPickWallpaper,
-                        enabled = !busy && connected,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(if (selectedBgBitmap == null) "🖼️ Pilih Gambar dari HP & Kirim ke TV" else "🔄 Ganti Gambar Background Lain")
-                    }
-                }
-            }
-        }
-
-        // Panduan & Aksi Penerapan Launcher
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A2427)), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("2. Penerapan di Launcher TV", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                    
-                    if (activeLauncher.isNotBlank()) {
-                        Text("Launcher aktif di TV: $activeLauncher", color = Color(0xFFFFD180), fontSize = 11.5.sp)
-                    }
-
-                    Text(
-                        "• Untuk Projectivy: Tekan tombol 'Terapkan Projectivy' di bawah, atau buka Pengaturan Projectivy -> Appearance -> Wallpaper -> pilih 'User defined folder' (/sdcard/wallpaper.jpg).\n" +
-                        "• Untuk FLauncher: Buka Settings (ikon gerigi) -> Wallpaper -> Custom -> pilih berkas wallpaper.jpg.\n" +
-                        "• Untuk PatchWall bawaan: PatchWall Xiaomi tidak mendukung foto kustom dari luar. Disarankan menggunakan launcher alternatif (FLauncher / Projectivy).",
-                        color = Color.LightGray,
-                        fontSize = 11.sp
-                    )
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(
-                            onClick = onApplyToProjectivy,
-                            enabled = !busy && connected,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Terapkan Projectivy", fontSize = 11.sp)
-                        }
-                        OutlinedButton(
-                            onClick = onOpenLauncherSettings,
-                            enabled = !busy && connected,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Buka Pengaturan", fontSize = 11.sp)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Pantau Layar TV Hasil Penerapan
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A2427)), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("3. Cek Tampilan TV Saat Ini", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                        OutlinedButton(
-                            onClick = onRefreshTvScreen,
-                            enabled = !busy && connected,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Text("🔄 Cek Layar TV", fontSize = 11.sp)
-                        }
-                    }
-
-                    if (tvScreenBitmap != null) {
-                        Image(
-                            bitmap = tvScreenBitmap.asImageBitmap(),
-                            contentDescription = "Tampilan TV Terkini",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(16f / 9f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.Black)
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = onShareScreen,
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("📤 Share", fontSize = 12.sp)
-                            }
-                            Button(
-                                onClick = onSaveScreenJpg,
-                                enabled = !busy,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("💾 Save JPG", fontSize = 12.sp)
-                            }
-                        }
-                    }
-
-                    OutlinedButton(
-                        onClick = onSendHomeKey,
-                        enabled = !busy && connected,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("🏠 Tampilkan / Refresh Beranda TV")
                     }
                 }
             }
