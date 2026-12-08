@@ -10,6 +10,7 @@ import com.awracyber.play.domain.repository.SettingsRepository
 import com.awracyber.play.domain.usecase.SearchYouTubeUseCase
 import com.awracyber.play.domain.usecase.ToggleFavoriteUseCase
 import com.awracyber.play.presentation.player.PlaybackManager
+import com.awracyber.play.presentation.playlist.SelectedPlaylistHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,13 +24,14 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 enum class SearchPlatform(val label: String) {
-    YOUTUBE("YouTube Music"),
+    YOUTUBE_MUSIC("YT Music"),
+    YOUTUBE("YouTube"),
     JOOX("JOOX")
 }
 
 data class SearchUiState(
     val query: String = "",
-    val selectedPlatform: SearchPlatform = SearchPlatform.YOUTUBE,
+    val selectedPlatform: SearchPlatform = SearchPlatform.YOUTUBE_MUSIC,
     val resultsState: Resource<List<MediaItem>> = Resource.Empty,
     val hasSearched: Boolean = false
 )
@@ -41,7 +43,8 @@ class SearchViewModel @Inject constructor(
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val localMediaRepository: LocalMediaRepository,
     private val settingsRepository: SettingsRepository,
-    private val playbackManager: PlaybackManager
+    private val playbackManager: PlaybackManager,
+    private val selectedPlaylistHolder: SelectedPlaylistHolder
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState())
@@ -83,24 +86,27 @@ class SearchViewModel @Inject constructor(
 
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            if (platform == SearchPlatform.YOUTUBE) {
-                searchYouTubeUseCase(raw).collect { res ->
-                    _uiState.update { it.copy(resultsState = res) }
+            when (platform) {
+                SearchPlatform.YOUTUBE_MUSIC, SearchPlatform.YOUTUBE -> {
+                    searchYouTubeUseCase(raw).collect { res ->
+                        _uiState.update { it.copy(resultsState = res) }
+                    }
                 }
-            } else {
-                runCatching { jooxDataSource.search(raw) }
-                    .onSuccess { list ->
-                        if (list.isEmpty()) {
-                            _uiState.update { it.copy(resultsState = Resource.Empty) }
-                        } else {
-                            _uiState.update { it.copy(resultsState = Resource.Success(list)) }
+                SearchPlatform.JOOX -> {
+                    runCatching { jooxDataSource.search(raw) }
+                        .onSuccess { list ->
+                            if (list.isEmpty()) {
+                                _uiState.update { it.copy(resultsState = Resource.Empty) }
+                            } else {
+                                _uiState.update { it.copy(resultsState = Resource.Success(list)) }
+                            }
                         }
-                    }
-                    .onFailure { err ->
-                        _uiState.update {
-                            it.copy(resultsState = Resource.Error(err.localizedMessage ?: "Gagal mencari di JOOX", err))
+                        .onFailure { err ->
+                            _uiState.update {
+                                it.copy(resultsState = Resource.Error(err.localizedMessage ?: "Gagal mencari di JOOX", err))
+                            }
                         }
-                    }
+                }
             }
         }
     }
@@ -113,7 +119,18 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.clearSearchHistory() }
     }
 
+    fun isPlaylistOrMix(item: MediaItem): Boolean =
+        item.videoId == null && item.mediaUri.contains("list=")
+
+    fun openPlaylist(item: MediaItem) {
+        selectedPlaylistHolder.set(item)
+    }
+
     fun playItem(item: MediaItem, list: List<MediaItem>) {
+        when (_uiState.value.selectedPlatform) {
+            SearchPlatform.YOUTUBE -> playbackManager.setAudioOnlyMode(false)
+            SearchPlatform.YOUTUBE_MUSIC, SearchPlatform.JOOX -> playbackManager.setAudioOnlyMode(true)
+        }
         playbackManager.playMedia(item, list)
     }
 

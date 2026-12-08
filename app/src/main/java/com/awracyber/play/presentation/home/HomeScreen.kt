@@ -76,6 +76,7 @@ import com.awracyber.play.presentation.theme.TextSecondary
 fun HomeScreen(
     onNavigateToSearch: () -> Unit,
     onOpenPlayer: () -> Unit,
+    onOpenPlaylist: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -89,8 +90,13 @@ fun HomeScreen(
     val ytRed = Color(0xFFFF0033)
 
     fun playListItem(item: MediaItem, queue: List<MediaItem>) {
-        viewModel.playItem(item, queue)
-        onOpenPlayer()
+        if (viewModel.isPlaylistOrMix(item)) {
+            viewModel.openPlaylist(item)
+            onOpenPlaylist()
+        } else {
+            viewModel.playItem(item, queue)
+            onOpenPlayer()
+        }
     }
 
     fun playAll(queue: List<MediaItem>) {
@@ -1214,11 +1220,26 @@ private fun YouTubeAuthenticVideoCard(
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
+    val isMixOrPlaylist = item.videoId == null ||
+        item.durationText.contains("Mix", ignoreCase = true) ||
+        item.durationText.contains("PLAYLIST", ignoreCase = true)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
+        if (isMixOrPlaylist) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                    .background(Color.White.copy(alpha = 0.20f))
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1237,7 +1258,31 @@ private fun YouTubeAuthenticVideoCard(
                     Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color(0xFFFF0033), modifier = Modifier.size(48.dp))
                 }
             }
-            if (item.durationText.isNotBlank()) {
+            if (isMixOrPlaylist) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color.Black.copy(alpha = 0.84f))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Radio,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = if (item.durationText.contains("Mix", ignoreCase = true)) "Mix" else "Playlist",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else if (item.durationText.isNotBlank()) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)

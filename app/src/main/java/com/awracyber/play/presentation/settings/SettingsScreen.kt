@@ -167,7 +167,7 @@ fun SettingsScreen(
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Tema", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("Tema Warna", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(AppColorTheme.entries) { theme ->
                                 val selected = settings.appThemeName == theme.name
@@ -312,7 +312,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Folder", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text("Folder Lagu Manual", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                                 Text(
                                     if (settings.selectedMusicFolderUris.isEmpty())
                                         "Otomatis scan semua folder musik"
@@ -391,7 +391,7 @@ fun SettingsScreen(
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Efek Audio Hi-Fi", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("Efek Audio Hi-Fi (JetAudio Style)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         Text("X-Bass, X-Wide Stereo, AGC Gain & Space Reverb", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
 
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -594,13 +594,13 @@ fun SettingsScreen(
                 SettingsTab.LYRICS -> {
                     SettingSwitchCard(
                         title = "Auto Lyric",
-                        subtitle = "Muat lirik sinkron (.lrc lokal / LRCLIB)",
+                        subtitle = "Muat lirik sinkron (.lrc lokal / LRCLIB) otomatis saat lagu diputar",
                         checked = settings.autoLyricsEnabled,
                         onCheckedChange = viewModel::setAutoLyricsEnabled
                     )
 
                     SettingSwitchCard(
-                        title = "Auto-Play (Play Next)",
+                        title = "Auto-Play Berikutnya (Play Next)",
                         subtitle = "Lanjutkan ke item berikutnya di antrean secara otomatis",
                         checked = settings.autoPlayNext,
                         onCheckedChange = viewModel::setAutoPlayNext
@@ -689,7 +689,7 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Pemutar audio & video lokal berbasis Media3 ExoPlayer dengan NewPipeExtractor, YTDLP, Auto Lyric LRCLIB, Equalizer 10-Band, dan Efek Audio Hi-Fi.",
+                            text = "Pemutar audio & video",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -712,7 +712,7 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "NexSpin (NexPlay) — Musik & Spirit adalah pemutar audio Hi-Fi & video modern dengan tema Glassmorphism, YouTube Music & JOOX Indonesia, Equalizer 10-Band + Efek Audio JetAudio (X-Bass, X-Wide, AGC, Reverb), Auto Lyric LRCLIB + Floating Lyric 3 baris, serta YTDLP Downloader.",
+                            text = "NexSpin (NexPlay) — Musik & Spirit adalah pemutar audio Hi-Fi & video modern",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )

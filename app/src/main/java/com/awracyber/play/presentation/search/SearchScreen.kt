@@ -60,12 +60,14 @@ import com.awracyber.play.presentation.theme.TextSecondary
 @Composable
 fun SearchScreen(
     onOpenPlayer: () -> Unit,
+    onOpenPlaylist: () -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
     val jooxGreen = Color(0xFF00E676)
+    val ytRed = Color(0xFFFF0033)
 
     Column(
         modifier = Modifier
@@ -94,7 +96,11 @@ fun SearchScreen(
         ) {
             SearchPlatform.entries.forEach { platform ->
                 val selected = state.selectedPlatform == platform
-                val activeColor = if (platform == SearchPlatform.JOOX) jooxGreen else NeonCyan
+                val activeColor = when (platform) {
+                    SearchPlatform.JOOX -> jooxGreen
+                    SearchPlatform.YOUTUBE -> ytRed
+                    SearchPlatform.YOUTUBE_MUSIC -> NeonCyan
+                }
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -107,7 +113,7 @@ fun SearchScreen(
                     Text(
                         text = platform.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) CyberBackground else TextPrimary,
+                        color = if (selected && platform != SearchPlatform.YOUTUBE) CyberBackground else if (selected) Color.White else TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -121,11 +127,14 @@ fun SearchScreen(
             onValueChange = viewModel::onQueryChange,
             placeholder = {
                 Text(
-                    text = if (state.selectedPlatform == SearchPlatform.JOOX)
-                        "Cari lagu atau artis di JOOX Indonesia..."
-                    else
-                        "Cari lagu, video, playlist di YouTube Music...",
-                    color = TextSecondary
+                    text = when (state.selectedPlatform) {
+                        SearchPlatform.JOOX -> "Cari lagu atau artis di JOOX Indonesia..."
+                        SearchPlatform.YOUTUBE -> "Cari video, Shorts, atau channel di YouTube..."
+                        SearchPlatform.YOUTUBE_MUSIC -> "Cari lagu, album, atau playlist di YT Music..."
+                    },
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
@@ -141,7 +150,11 @@ fun SearchScreen(
             keyboardActions = KeyboardActions(onSearch = { viewModel.submitSearch() }),
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = if (state.selectedPlatform == SearchPlatform.JOOX) jooxGreen else NeonCyan,
+                focusedBorderColor = when (state.selectedPlatform) {
+                    SearchPlatform.JOOX -> jooxGreen
+                    SearchPlatform.YOUTUBE -> ytRed
+                    SearchPlatform.YOUTUBE_MUSIC -> NeonCyan
+                },
                 unfocusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
                 focusedContainerColor = CyberSurface,
                 unfocusedContainerColor = CyberSurface,
@@ -159,7 +172,7 @@ fun SearchScreen(
             if (recentSearches.isEmpty()) {
                 CyberEmptyView(
                     title = "Belum Ada Histori Pencarian",
-                    subtitle = "Pilih YouTube Music atau JOOX, lalu ketik kata kunci."
+                    subtitle = "Pilih YT Music, YouTube, atau JOOX, lalu ketik kata kunci."
                 )
             } else {
                 LazyColumn(
@@ -239,8 +252,13 @@ fun SearchScreen(
                                 item = item,
                                 isFavorite = item.id in favoriteIds,
                                 onClick = {
-                                    viewModel.playItem(item, res.data)
-                                    onOpenPlayer()
+                                    if (viewModel.isPlaylistOrMix(item)) {
+                                        viewModel.openPlaylist(item)
+                                        onOpenPlaylist()
+                                    } else {
+                                        viewModel.playItem(item, res.data)
+                                        onOpenPlayer()
+                                    }
                                 },
                                 onToggleFavorite = { viewModel.toggleFavorite(item) }
                             )

@@ -144,7 +144,7 @@ fun FullPlayerScreen(
     var showEditTagDialog by remember { mutableStateOf(false) }
     var showLacunaEditor by remember { mutableStateOf(false) }
     var isExpandedVideo by remember { mutableStateOf(false) }
-    var showLyrics by remember { mutableStateOf(false) }
+    var showLyrics by remember { mutableStateOf(true) }
 
     LaunchedEffect(downloadState.message) {
         downloadState.message?.let { msg ->
@@ -364,7 +364,7 @@ fun FullPlayerScreen(
         } else {
             Modifier
                 .fillMaxWidth()
-                .aspectRatio(if (item?.isVideo == true) 16f / 9f else 1f)
+                .aspectRatio(if (item?.isVideo == true || showLyrics) 16f / 9f else 1f)
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.White.copy(alpha = 0.06f))
                 .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.35f), NeonCyan.copy(alpha = 0.4f), NeonPurple.copy(alpha = 0.25f))), RoundedCornerShape(20.dp))
@@ -375,112 +375,7 @@ fun FullPlayerScreen(
             contentAlignment = Alignment.Center
         ) {
             val videoId = item?.videoId
-            if (showLyrics && !isExpandedVideo) {
-                val listState = rememberLazyListState()
-                val lines = state.lyricsResult?.lines.orEmpty()
-                val activeIdx = remember(state.positionMs, lines) {
-                    lines.indexOfLast { it.timeMs <= state.positionMs }.coerceAtLeast(0)
-                }
-                LaunchedEffect(activeIdx, lines.size) {
-                    if (lines.isNotEmpty() && activeIdx in lines.indices) {
-                        listState.animateScrollToItem(activeIdx)
-                    }
-                }
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // SoundCloud-style dimmed artwork backdrop
-                    if (!item?.thumbnailUrl.isNullOrBlank()) {
-                        AsyncImage(
-                            model = item?.thumbnailUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        CyberBackground.copy(alpha = 0.88f),
-                                        CyberSurface.copy(alpha = 0.92f),
-                                        CyberBackground.copy(alpha = 0.95f)
-                                    )
-                                )
-                            )
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when {
-                            state.isLoadingLyrics -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                            lines.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Lirik tidak ditemukan", color = TextPrimary, style = MaterialTheme.typography.titleMedium)
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    "Otomatis mencari di Local (.lrc), LRCLIB, NetEase, Lyrics.ovh & Lyrist.",
-                                    color = TextSecondary,
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            else -> Column(modifier = Modifier.fillMaxSize()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(NeonPurple.copy(alpha = 0.22f))
-                                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                                    ) {
-                                        Text(
-                                            text = state.lyricsResult?.source.orEmpty(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            scope.launch {
-                                                val saved = viewModel.playbackManager.downloadCurrentLyrics()
-                                                Toast.makeText(
-                                                    context,
-                                                    if (saved != null) "Lirik disimpan: $saved" else "Gagal menyimpan lirik",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
-                                            }
-                                        },
-                                        modifier = Modifier.size(30.dp)
-                                    ) {
-                                        Icon(Icons.Default.Download, contentDescription = "Download Lirik", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(10.dp))
-                                LazyColumn(
-                                    state = listState,
-                                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.weight(1f).fillMaxWidth()
-                                ) {
-                                    itemsIndexed(lines) { idx, line ->
-                                        val active = state.lyricsResult?.isSynced == true && idx == activeIdx
-                                        Text(
-                                            text = line.text,
-                                            style = if (active) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
-                                            color = if (active) NeonCyan else TextPrimary.copy(alpha = 0.42f),
-                                            fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (state.isExtractingStream) {
+            if (state.isExtractingStream) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (!item?.thumbnailUrl.isNullOrBlank()) {
                         AsyncImage(
@@ -711,7 +606,92 @@ fun FullPlayerScreen(
             }
         }
 
-        Spacer(modifier = Modifier.weight(1f))
+        if (showLyrics) {
+            val listState = rememberLazyListState()
+            val lines = state.lyricsResult?.lines.orEmpty()
+            val activeIdx = remember(state.positionMs, lines) {
+                lines.indexOfLast { it.timeMs <= state.positionMs }.coerceAtLeast(0)
+            }
+            LaunchedEffect(activeIdx, lines.size) {
+                if (lines.isNotEmpty() && activeIdx in lines.indices) {
+                    listState.animateScrollToItem(activeIdx)
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                when {
+                    state.isLoadingLyrics -> CircularProgressIndicator(color = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                    lines.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Lirik tidak ditemukan", color = TextPrimary, style = MaterialTheme.typography.titleSmall)
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Otomatis mencari di Local (.lrc), LRCLIB, NetEase, Lyrics.ovh & Lyrist.",
+                            color = TextSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    else -> Column(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(NeonPurple.copy(alpha = 0.22f))
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = state.lyricsResult?.source.orEmpty(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    scope.launch {
+                                        val saved = viewModel.playbackManager.downloadCurrentLyrics()
+                                        Toast.makeText(
+                                            context,
+                                            if (saved != null) "Lirik disimpan: $saved" else "Gagal menyimpan lirik",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                },
+                                modifier = Modifier.size(26.dp)
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = "Download Lirik", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        LazyColumn(
+                            state = listState,
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f).fillMaxWidth()
+                        ) {
+                            itemsIndexed(lines) { idx, line ->
+                                val active = state.lyricsResult?.isSynced == true && idx == activeIdx
+                                Text(
+                                    text = line.text,
+                                    style = if (active) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
+                                    color = if (active) NeonCyan else TextPrimary.copy(alpha = 0.45f),
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Spacer(modifier = Modifier.weight(1f))
+        }
 
         val maxDur = state.durationMs.coerceAtLeast(1L)
         Slider(
@@ -719,6 +699,7 @@ fun FullPlayerScreen(
             onValueChange = { viewModel.playbackManager.seekTo(it.toLong()) },
             enabled = !state.useEmbedFallback,
             valueRange = 0f..maxDur.toFloat(),
+            modifier = Modifier.height(26.dp),
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -729,34 +710,35 @@ fun FullPlayerScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(TimeFormatters.formatDuration(state.positionMs), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+            Text(TimeFormatters.formatDuration(state.positionMs), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             Text(
                 text = if (state.useEmbedFallback && item != null) item.durationText else TimeFormatters.formatDuration(state.durationMs),
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            IconButton(onClick = viewModel.playbackManager::toggleShuffle) {
+            IconButton(onClick = viewModel.playbackManager::toggleShuffle, modifier = Modifier.size(34.dp)) {
                 Icon(
                     Icons.Default.Shuffle,
                     contentDescription = "Shuffle",
-                    tint = if (state.shuffleEnabled) NeonCyan else TextSecondary
+                    tint = if (state.shuffleEnabled) NeonCyan else TextSecondary,
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            IconButton(onClick = viewModel.playbackManager::skipPrevious, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = TextPrimary, modifier = Modifier.size(34.dp))
+            IconButton(onClick = viewModel.playbackManager::skipPrevious, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = TextPrimary, modifier = Modifier.size(26.dp))
             }
             Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(NeonPurple, NeonCyan)))
                     .clickable(onClick = viewModel.playbackManager::togglePlayPause),
@@ -766,20 +748,20 @@ fun FullPlayerScreen(
                     imageVector = if (state.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     contentDescription = "Play/Pause",
                     tint = CyberBackground,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
-            IconButton(onClick = viewModel.playbackManager::skipNext, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = TextPrimary, modifier = Modifier.size(34.dp))
+            IconButton(onClick = viewModel.playbackManager::skipNext, modifier = Modifier.size(38.dp)) {
+                Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = TextPrimary, modifier = Modifier.size(26.dp))
             }
-            IconButton(onClick = viewModel.playbackManager::cycleRepeatMode) {
+            IconButton(onClick = viewModel.playbackManager::cycleRepeatMode, modifier = Modifier.size(34.dp)) {
                 val icon = if (state.repeatMode == RepeatModeOption.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat
                 val tint = if (state.repeatMode != RepeatModeOption.OFF) NeonCyan else TextSecondary
-                Icon(icon, contentDescription = "Repeat", tint = tint)
+                Icon(icon, contentDescription = "Repeat", tint = tint, modifier = Modifier.size(19.dp))
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(2.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -787,10 +769,14 @@ fun FullPlayerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box {
-                TextButton(onClick = { showSpeedMenu = true }) {
-                    Icon(Icons.Default.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("${state.playbackSpeed}x", color = TextPrimary)
+                TextButton(
+                    onClick = { showSpeedMenu = true },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Icon(Icons.Default.Speed, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text("${state.playbackSpeed}x", color = TextPrimary, style = MaterialTheme.typography.labelMedium)
                 }
                 DropdownMenu(expanded = showSpeedMenu, onDismissRequest = { showSpeedMenu = false }) {
                     listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
@@ -811,10 +797,14 @@ fun FullPlayerScreen(
                 } else {
                     "Sleep Timer"
                 }
-                TextButton(onClick = { showTimerMenu = true }) {
-                    Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(timerText, color = TextPrimary)
+                TextButton(
+                    onClick = { showTimerMenu = true },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.height(32.dp)
+                ) {
+                    Icon(Icons.Default.Timer, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(timerText, color = TextPrimary, style = MaterialTheme.typography.labelMedium)
                 }
                 DropdownMenu(expanded = showTimerMenu, onDismissRequest = { showTimerMenu = false }) {
                     listOf(0 to "Matikan", 15 to "15 Menit", 30 to "30 Menit", 45 to "45 Menit", 60 to "60 Menit").forEach { (min, label) ->

@@ -61,6 +61,7 @@ import com.awracyber.play.presentation.components.MiniPlayerBar
 import com.awracyber.play.presentation.home.HomeScreen
 import com.awracyber.play.presentation.library.LibraryScreen
 import com.awracyber.play.presentation.player.FullPlayerScreen
+import com.awracyber.play.presentation.playlist.PlaylistDetailScreen
 import com.awracyber.play.presentation.player.PlaybackManager
 import com.awracyber.play.presentation.search.SearchScreen
 import com.awracyber.play.presentation.settings.SettingsScreen
@@ -81,6 +82,7 @@ sealed class AwraRoute(val route: String, val label: String, val icon: ImageVect
     data object Ytdlp : AwraRoute("ytdlp", "YTDLP", Icons.Default.Download)
     data object Settings : AwraRoute("settings", "Settings", Icons.Default.Settings)
     data object Player : AwraRoute("player", "Player", null)
+    data object PlaylistDetail : AwraRoute("playlist_detail", "Playlist", null)
 }
 
 @Composable
@@ -189,7 +191,8 @@ fun AwraMainShell(
                     composable(AwraRoute.Home.route) {
                         HomeScreen(
                             onNavigateToSearch = { navController.navigate(AwraRoute.Search.route) },
-                            onOpenPlayer = { navController.navigate(AwraRoute.Player.route) }
+                            onOpenPlayer = { navController.navigate(AwraRoute.Player.route) },
+                            onOpenPlaylist = { navController.navigate(AwraRoute.PlaylistDetail.route) }
                         )
                     }
                     composable(AwraRoute.Library.route) {
@@ -199,7 +202,8 @@ fun AwraMainShell(
                     }
                     composable(AwraRoute.Search.route) {
                         SearchScreen(
-                            onOpenPlayer = { navController.navigate(AwraRoute.Player.route) }
+                            onOpenPlayer = { navController.navigate(AwraRoute.Player.route) },
+                            onOpenPlaylist = { navController.navigate(AwraRoute.PlaylistDetail.route) }
                         )
                     }
                     composable(AwraRoute.Ytdlp.route) {
@@ -215,6 +219,12 @@ fun AwraMainShell(
                             isInPipMode = isInPipMode,
                             onBack = { navController.popBackStack() },
                             onEnterPip = onEnterPip
+                        )
+                    }
+                    composable(AwraRoute.PlaylistDetail.route) {
+                        PlaylistDetailScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenPlayer = { navController.navigate(AwraRoute.Player.route) }
                         )
                     }
                 }
