@@ -68,6 +68,8 @@ fun SearchScreen(
     val recentSearches by viewModel.recentSearches.collectAsStateWithLifecycle()
     val jooxGreen = Color(0xFF00E676)
     val ytRed = Color(0xFFFF0033)
+    val spotifyGreen = Color(0xFF1DB954)
+    val appleRed = Color(0xFFFA243C)
 
     Column(
         modifier = Modifier
@@ -99,6 +101,8 @@ fun SearchScreen(
                 val activeColor = when (platform) {
                     SearchPlatform.JOOX -> jooxGreen
                     SearchPlatform.YOUTUBE -> ytRed
+                    SearchPlatform.SPOTIFY -> spotifyGreen
+                    SearchPlatform.APPLE_MUSIC -> appleRed
                     SearchPlatform.YOUTUBE_MUSIC -> NeonCyan
                 }
                 Box(
@@ -113,7 +117,7 @@ fun SearchScreen(
                     Text(
                         text = platform.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected && platform != SearchPlatform.YOUTUBE) CyberBackground else if (selected) Color.White else TextPrimary,
+                        color = if (selected && platform != SearchPlatform.YOUTUBE && platform != SearchPlatform.APPLE_MUSIC) CyberBackground else if (selected) Color.White else TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -128,7 +132,9 @@ fun SearchScreen(
             placeholder = {
                 Text(
                     text = when (state.selectedPlatform) {
-                        SearchPlatform.JOOX -> "Cari lagu atau artis di JOOX Indonesia..."
+                        SearchPlatform.JOOX -> "Cari lagu, video, atau artis di JOOX..."
+                        SearchPlatform.SPOTIFY -> "Cari lagu, mix, atau podcast di Spotify..."
+                        SearchPlatform.APPLE_MUSIC -> "Cari lagu atau MV di Apple Music..."
                         SearchPlatform.YOUTUBE -> "Cari video, Shorts, atau channel di YouTube..."
                         SearchPlatform.YOUTUBE_MUSIC -> "Cari lagu, album, atau playlist di YT Music..."
                     },
@@ -152,6 +158,8 @@ fun SearchScreen(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = when (state.selectedPlatform) {
                     SearchPlatform.JOOX -> jooxGreen
+                    SearchPlatform.SPOTIFY -> spotifyGreen
+                    SearchPlatform.APPLE_MUSIC -> appleRed
                     SearchPlatform.YOUTUBE -> ytRed
                     SearchPlatform.YOUTUBE_MUSIC -> NeonCyan
                 },

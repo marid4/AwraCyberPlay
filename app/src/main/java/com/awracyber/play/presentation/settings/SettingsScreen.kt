@@ -167,7 +167,7 @@ fun SettingsScreen(
                             .padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Tema Warna", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("Tema Warna NexSpin (3 Pilihan)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(AppColorTheme.entries) { theme ->
                                 val selected = settings.appThemeName == theme.name
@@ -271,6 +271,74 @@ fun SettingsScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
                                     Text("Login JOOX", color = CyberBackground, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Spotify Login
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Spotify", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(
+                                    if (settings.spotifyLoggedIn) "Terhubung" else "Mode Akun Tamu",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (settings.spotifyLoggedIn) Color(0xFF1DB954) else TextSecondary
+                                )
+                            }
+                            if (settings.spotifyLoggedIn) {
+                                Button(
+                                    onClick = {
+                                        CookieManager.getInstance().removeAllCookies(null)
+                                        viewModel.setSpotifyAuth(false, "")
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberPink)
+                                ) {
+                                    Text("Logout", color = TextPrimary)
+                                }
+                            } else {
+                                Button(
+                                    onClick = { activeAuthProvider = AuthProvider.SPOTIFY },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954))
+                                ) {
+                                    Text("Login Spotify", color = CyberBackground, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+
+                        // Apple Music Login
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Apple Music", style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                                Text(
+                                    if (settings.appleMusicLoggedIn) "Terhubung" else "Mode Akun Tamu",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (settings.appleMusicLoggedIn) Color(0xFFFA243C) else TextSecondary
+                                )
+                            }
+                            if (settings.appleMusicLoggedIn) {
+                                Button(
+                                    onClick = {
+                                        CookieManager.getInstance().removeAllCookies(null)
+                                        viewModel.setAppleMusicAuth(false, "")
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = CyberPink)
+                                ) {
+                                    Text("Logout", color = TextPrimary)
+                                }
+                            } else {
+                                Button(
+                                    onClick = { activeAuthProvider = AuthProvider.APPLE_MUSIC },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFA243C))
+                                ) {
+                                    Text("Login Apple", color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -689,7 +757,7 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "Pemutar audio & video",
+                            text = "Pemutar audio & video lokal berbasis Media3 ExoPlayer dengan NewPipeExtractor, YTDLP, Auto Lyric LRCLIB, Equalizer 10-Band, dan Efek Audio Hi-Fi.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -712,7 +780,7 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "NexSpin (NexPlay) — Musik & Spirit adalah pemutar audio Hi-Fi & video modern",
+                            text = "NexSpin (NexPlay) — Musik & Spirit adalah pemutar audio Hi-Fi & video modern dengan tema Glassmorphism, YouTube Music & JOOX Indonesia, Equalizer 10-Band + Efek Audio JetAudio (X-Bass, X-Wide, AGC, Reverb), Auto Lyric LRCLIB + Floating Lyric 3 baris, serta YTDLP Downloader.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = TextSecondary
                         )
@@ -773,6 +841,8 @@ fun SettingsScreen(
                 when (provider) {
                     AuthProvider.YOUTUBE -> viewModel.setYouTubeAuth(true, cookie)
                     AuthProvider.JOOX -> viewModel.setJooxAuth(true, cookie)
+                    AuthProvider.SPOTIFY -> viewModel.setSpotifyAuth(true, cookie)
+                    AuthProvider.APPLE_MUSIC -> viewModel.setAppleMusicAuth(true, cookie)
                 }
                 Toast.makeText(context, "${provider.title} berhasil!", Toast.LENGTH_SHORT).show()
                 activeAuthProvider = null

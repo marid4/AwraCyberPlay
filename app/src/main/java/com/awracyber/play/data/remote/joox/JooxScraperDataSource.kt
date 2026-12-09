@@ -52,6 +52,52 @@ class JooxScraperDataSource @Inject constructor(
         jooxResults.ifEmpty { JooxMockData.indonesiaCharts }
     }
 
+    override suspend fun getVideos(): List<MediaItem> = withContext(Dispatchers.IO) {
+        val cookie = prefs.settingsFlow.first().let { if (it.jooxLoggedIn) it.jooxCookie else "" }
+        val encoded = URLEncoder.encode("lagu indonesia official music video", "UTF-8")
+        val url = "https://itunes.apple.com/search?term=$encoded&media=musicVideo&country=ID&limit=50"
+        val mvItems = runCatching {
+            val builder = Request.Builder().url(url).header("User-Agent", "NexSpin/1.0")
+            if (cookie.isNotBlank()) builder.header("Cookie", cookie)
+            okHttpClient.newCall(builder.build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@use emptyList()
+                val root = json.parseToJsonElement(resp.body?.string().orEmpty()).jsonObject
+                val results = root["results"]?.jsonArray ?: return@use emptyList()
+                results.mapNotNull { el ->
+                    val obj = el.jsonObject
+                    val trackId = obj["trackId"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                    val title = obj["trackName"]?.jsonPrimitive?.content ?: return@mapNotNull null
+                    val artist = obj["artistName"]?.jsonPrimitive?.content ?: "Artis Indonesia"
+                    val durationMs = obj["trackTimeMillis"]?.jsonPrimitive?.longOrNull ?: 0L
+                    val thumb = obj["artworkUrl100"]?.jsonPrimitive?.content?.replace("100x100", "600x600")
+                    MediaItem(
+                        id = "jx_mv_$trackId",
+                        title = title,
+                        artistOrChannel = artist,
+                        durationMs = durationMs,
+                        durationText = TimeFormatters.formatDuration(durationMs),
+                        thumbnailUrl = thumb,
+                        mediaUri = "joox_query://$artist $title official music video",
+                        isVideo = true,
+                        isRemote = true,
+                        category = "JOOX Video"
+                    )
+                }
+            }
+        }.getOrElse { emptyList() }
+
+        mvItems.ifEmpty {
+            JooxMockData.indonesiaCharts.map {
+                it.copy(
+                    id = "mv_${it.id}",
+                    isVideo = true,
+                    mediaUri = it.mediaUri.replace("official audio", "official music video"),
+                    category = "JOOX Video"
+                )
+            }
+        }
+    }
+
     private fun scrapeJooxCharts(url: String, cookie: String): List<MediaItem> {
         return runCatching {
             val builder = Request.Builder()

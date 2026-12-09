@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -86,8 +87,12 @@ fun HomeScreen(
 
     val isJoox = state.activePlatform == HomePlatform.JOOX
     val isYouTubeVideo = state.activePlatform == HomePlatform.YOUTUBE
+    val isSpotify = state.activePlatform == HomePlatform.SPOTIFY
+    val isAppleMusic = state.activePlatform == HomePlatform.APPLE_MUSIC
     val jooxGreen = Color(0xFF00E676)
     val ytRed = Color(0xFFFF0033)
+    val spotifyGreen = Color(0xFF1DB954)
+    val appleRed = Color(0xFFFA243C)
 
     fun playListItem(item: MediaItem, queue: List<MediaItem>) {
         if (viewModel.isPlaylistOrMix(item)) {
@@ -111,6 +116,8 @@ fun HomeScreen(
                 Brush.verticalGradient(
                     colors = when {
                         isJoox -> listOf(Color(0xFF0A241A), CyberBackground, CyberBackground)
+                        isSpotify -> listOf(Color(0xFF082214), CyberBackground, CyberBackground)
+                        isAppleMusic -> listOf(Color(0xFF260912), CyberBackground, CyberBackground)
                         isYouTubeVideo -> listOf(Color(0xFF20080C), MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
                         else -> listOf(MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f), MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background)
                     }
@@ -133,6 +140,8 @@ fun HomeScreen(
                         .background(
                             when {
                                 isJoox -> Brush.linearGradient(listOf(jooxGreen, NeonCyan))
+                                isSpotify -> Brush.linearGradient(listOf(spotifyGreen, Color(0xFF169C46)))
+                                isAppleMusic -> Brush.linearGradient(listOf(appleRed, Color(0xFFFF5E7E)))
                                 isYouTubeVideo -> Brush.linearGradient(listOf(ytRed, Color(0xFFD50000)))
                                 else -> Brush.linearGradient(listOf(ytRed, NeonPurple))
                             }
@@ -150,6 +159,8 @@ fun HomeScreen(
                 Text(
                     text = when (state.activePlatform) {
                         HomePlatform.JOOX -> "JOOX"
+                        HomePlatform.SPOTIFY -> "Spotify"
+                        HomePlatform.APPLE_MUSIC -> "Apple"
                         HomePlatform.YOUTUBE -> "YouTube"
                         HomePlatform.YOUTUBE_MUSIC -> "Music"
                     },
@@ -166,6 +177,8 @@ fun HomeScreen(
                             1.dp,
                             (when {
                                 isJoox -> jooxGreen
+                                isSpotify -> spotifyGreen
+                                isAppleMusic -> appleRed
                                 isYouTubeVideo -> ytRed
                                 else -> NeonCyan
                             }).copy(alpha = 0.55f),
@@ -176,6 +189,10 @@ fun HomeScreen(
                     val badge = when {
                         isJoox && state.jooxLoggedIn -> "ID VIP"
                         isJoox -> "ID"
+                        isSpotify && state.spotifyLoggedIn -> "PREMIUM"
+                        isSpotify -> "TAMU"
+                        isAppleMusic && state.appleMusicLoggedIn -> "TERHUBUNG"
+                        isAppleMusic -> "TAMU"
                         state.youtubeLoggedIn -> "AKUN GOOGLE"
                         else -> "AKUN TAMU"
                     }
@@ -184,6 +201,8 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = when {
                             isJoox -> jooxGreen
+                            isSpotify -> spotifyGreen
+                            isAppleMusic -> appleRed
                             isYouTubeVideo -> Color(0xFFFF6B81)
                             else -> NeonCyan
                         },
@@ -201,6 +220,8 @@ fun HomeScreen(
                         contentDescription = "Muat Ulang",
                         tint = when {
                             isJoox -> jooxGreen
+                            isSpotify -> spotifyGreen
+                            isAppleMusic -> appleRed
                             isYouTubeVideo -> Color(0xFFFF6B81)
                             else -> NeonCyan
                         }
@@ -209,24 +230,25 @@ fun HomeScreen(
             }
         }
 
-        // 3-Platform Switcher Pills (YT Music | YouTube | JOOX)
-        Row(
+        // 5-Platform Switcher Pills (YT Music | YouTube | JOOX | Spotify | Apple Music)
+        LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
                 .padding(bottom = 10.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            HomePlatform.entries.forEach { platform ->
+            items(HomePlatform.entries) { platform ->
                 val active = state.activePlatform == platform
                 val accent = when (platform) {
                     HomePlatform.JOOX -> jooxGreen
+                    HomePlatform.SPOTIFY -> spotifyGreen
+                    HomePlatform.APPLE_MUSIC -> appleRed
                     HomePlatform.YOUTUBE -> ytRed
                     HomePlatform.YOUTUBE_MUSIC -> MaterialTheme.colorScheme.primary
                 }
                 Box(
                     modifier = Modifier
-                        .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
                         .background(
                             if (active) accent.copy(alpha = 0.22f)
@@ -238,7 +260,7 @@ fun HomeScreen(
                             RoundedCornerShape(10.dp)
                         )
                         .clickable { viewModel.selectPlatform(platform) }
-                        .padding(vertical = 7.dp),
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -281,6 +303,7 @@ fun HomeScreen(
             // JOOX 5 Circular Shortcut Icons Row (Chart, Radio, Karaoke, New, Playlist)
             val shortcutIcons = listOf(
                 Triple(JooxTab.CHARTS, Icons.Default.Equalizer, "Charts"),
+                Triple(JooxTab.VIDEO, Icons.Default.VideoLibrary, "Video"),
                 Triple(JooxTab.RADIO, Icons.Default.Radio, "Radio"),
                 Triple(JooxTab.KARAOKE, Icons.Default.Mic, "Karaoke"),
                 Triple(JooxTab.DISCOVER, Icons.Default.Album, "New"),
@@ -562,7 +585,109 @@ fun HomeScreen(
             return@Column
         }
 
-        if (isYouTubeVideo) {
+        if (isSpotify || isAppleMusic) {
+            val accent = if (isSpotify) spotifyGreen else appleRed
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (isSpotify) {
+                    items(SpotifyTab.entries) { tab ->
+                        val selected = state.selectedSpotifyTab == tab
+                        FilterChip(
+                            selected = selected,
+                            onClick = { viewModel.selectSpotifyTab(tab) },
+                            label = { Text(tab.label, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = spotifyGreen,
+                                selectedLabelColor = CyberBackground,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = TextPrimary
+                            )
+                        )
+                    }
+                } else {
+                    items(AppleMusicTab.entries) { tab ->
+                        val selected = state.selectedAppleTab == tab
+                        FilterChip(
+                            selected = selected,
+                            onClick = { viewModel.selectAppleTab(tab) },
+                            label = { Text(tab.label, maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = appleRed,
+                                selectedLabelColor = Color.White,
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                labelColor = TextPrimary
+                            )
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            val activeRes = if (isSpotify) state.spotifyFeedState else state.appleFeedState
+            when (activeRes) {
+                is Resource.Loading -> CyberLoadingView(if (isSpotify) "Memuat Spotify..." else "Memuat Apple Music...")
+                is Resource.Empty -> CyberEmptyView(
+                    title = "Katalog Kosong",
+                    subtitle = "Tidak ada konten untuk kategori ini.",
+                    actionLabel = "Muat Ulang",
+                    onAction = viewModel::refresh
+                )
+                is Resource.Error -> CyberErrorView(message = activeRes.message, onRetry = viewModel::refresh)
+                is Resource.Success -> {
+                    val items = activeRes.data
+                    val platformTitle = if (isSpotify) "Spotify" else "Apple Music"
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 110.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        item {
+                            SquareCarouselSection(
+                                subtitle = platformTitle.uppercase(),
+                                title = if (isSpotify) "Pilihan Teratas Spotify" else "Top Charts Apple Music",
+                                sectionItems = items.take(15),
+                                onPlayAll = { playAll(items) },
+                                onItemClick = { playListItem(it, items) }
+                            )
+                        }
+                        if (items.size > 15) {
+                            item {
+                                SquareCarouselSection(
+                                    subtitle = "REKOMENDASI",
+                                    title = "Populer Lainnya di $platformTitle",
+                                    sectionItems = items.drop(15).take(15),
+                                    onPlayAll = { playAll(items.drop(15)) },
+                                    onItemClick = { playListItem(it, items) }
+                                )
+                            }
+                        }
+                        item {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = "Daftar Lengkap $platformTitle",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                items.forEachIndexed { idx, track ->
+                                    YtMusicQuickPickRow(
+                                        item = track,
+                                        rank = idx + 1,
+                                        onClick = { playListItem(track, items) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else         if (isYouTubeVideo) {
             // Authentic YouTube Android Category Chips
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 16.dp),
