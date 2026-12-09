@@ -305,7 +305,7 @@ class HomeViewModel @Inject constructor(
         spotifyJob?.cancel()
         _uiState.update { it.copy(spotifyFeedState = Resource.Loading) }
         spotifyJob = viewModelScope.launch {
-            runCatching { spotifyDataSource.getHomeFeed(tab.query) }
+            runCatching { if (tab == SpotifyTab.DISCOVER) spotifyDataSource.getHomeDashboard() else spotifyDataSource.getHomeFeed(tab.query) }
                 .onSuccess { list ->
                     _uiState.update {
                         it.copy(spotifyFeedState = if (list.isEmpty()) Resource.Empty else Resource.Success(list))
@@ -324,8 +324,11 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(appleFeedState = Resource.Loading) }
         appleJob = viewModelScope.launch {
             runCatching {
-                if (tab.query == null) appleMusicDataSource.getTopCharts(isVideo = tab.isVideo)
-                else appleMusicDataSource.search(tab.query, isVideo = tab.isVideo)
+                when {
+                    tab == AppleMusicTab.TOP_CHARTS -> appleMusicDataSource.getHomeDashboard()
+                    tab.query == null -> appleMusicDataSource.getTopCharts(isVideo = tab.isVideo)
+                    else -> appleMusicDataSource.search(tab.query, isVideo = tab.isVideo)
+                }
             }
                 .onSuccess { list ->
                     _uiState.update {

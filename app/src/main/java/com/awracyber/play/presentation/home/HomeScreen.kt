@@ -448,11 +448,22 @@ fun HomeScreen(
                             }
                         }
 
-                        // JOOX Top Charts Ranked Columns
+                        // Kamu Mungkin Suka
+                        item {
+                            SquareCarouselSection(
+                                subtitle = "REKOMENDASI JOOX",
+                                title = "Kamu Mungkin Suka",
+                                sectionItems = editorsPicks,
+                                onPlayAll = { playAll(editorsPicks) },
+                                onItemClick = { playListItem(it, editorsPicks) }
+                            )
+                        }
+
+                        // Tangga Lagu Terpopuler JOOX
                         item {
                             SectionHeaderWithPlayAll(
                                 subtitle = "TANGGA LAGU INDONESIA",
-                                title = "Top Charts Indonesia",
+                                title = "Tangga Lagu Terpopuler JOOX",
                                 onPlayAll = { playAll(topCharts) }
                             )
                             Spacer(modifier = Modifier.height(10.dp))
@@ -529,25 +540,38 @@ fun HomeScreen(
                             }
                         }
 
-                        // Editor's Picks Playlists
+                        // Pilihan Editor
                         item {
                             SquareCarouselSection(
-                                subtitle = "PILIHAN EDITOR",
-                                title = "Playlist Pilihan Indonesia",
+                                subtitle = "KURASI JOOX",
+                                title = "Pilihan Editor",
                                 sectionItems = editorsPicks,
                                 onPlayAll = { playAll(editorsPicks) },
                                 onItemClick = { playListItem(it, editorsPicks) }
                             )
                         }
 
-                        // New Releases Indonesia
+                        // Rilis Terbaru
                         item {
+                            val rilisItems = items.filter { it.category.equals("Rilis Terbaru", ignoreCase = true) }.ifEmpty { newReleases }
                             SquareCarouselSection(
-                                subtitle = "RILIS BARU",
-                                title = "New Releases Indonesia",
-                                sectionItems = newReleases,
-                                onPlayAll = { playAll(newReleases) },
-                                onItemClick = { playListItem(it, newReleases) }
+                                subtitle = "BARU DIRILIS",
+                                title = "Rilis Terbaru",
+                                sectionItems = rilisItems,
+                                onPlayAll = { playAll(rilisItems) },
+                                onItemClick = { playListItem(it, rilisItems) }
+                            )
+                        }
+
+                        // Orkes Dangdut
+                        item {
+                            val dangdutItems = items.filter { it.category.equals("Orkes Dangdut", ignoreCase = true) }.ifEmpty { rotateQueue(4) }
+                            SquareCarouselSection(
+                                subtitle = "KOPLO & DANGDUT HITS",
+                                title = "Orkes Dangdut",
+                                sectionItems = dangdutItems,
+                                onPlayAll = { playAll(dangdutItems) },
+                                onItemClick = { playListItem(it, dangdutItems) }
                             )
                         }
 
@@ -638,49 +662,204 @@ fun HomeScreen(
                 is Resource.Error -> CyberErrorView(message = activeRes.message, onRetry = viewModel::refresh)
                 is Resource.Success -> {
                     val items = activeRes.data
-                    val platformTitle = if (isSpotify) "Spotify" else "Apple Music"
+                    fun sectionFor(cat: String, offset: Int): List<MediaItem> {
+                        val matched = items.filter { it.category.equals(cat, ignoreCase = true) }
+                        if (matched.isNotEmpty()) return matched
+                        if (items.isEmpty()) return emptyList()
+                        val start = offset % items.size
+                        return (items.drop(start) + items.take(start)).take(16)
+                    }
+
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 110.dp),
                         verticalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        item {
-                            SquareCarouselSection(
-                                subtitle = platformTitle.uppercase(),
-                                title = if (isSpotify) "Pilihan Teratas Spotify" else "Top Charts Apple Music",
-                                sectionItems = items.take(15),
-                                onPlayAll = { playAll(items) },
-                                onItemClick = { playListItem(it, items) }
-                            )
-                        }
-                        if (items.size > 15) {
+                        if (isSpotify) {
+                            val recentMusic = recentlyPlayed.filter { !it.isVideo }.ifEmpty { items.take(12) }
                             item {
                                 SquareCarouselSection(
-                                    subtitle = "REKOMENDASI",
-                                    title = "Populer Lainnya di $platformTitle",
-                                    sectionItems = items.drop(15).take(15),
-                                    onPlayAll = { playAll(items.drop(15)) },
-                                    onItemClick = { playListItem(it, items) }
+                                    subtitle = "BARU DIPUTAR",
+                                    title = "Recently Played",
+                                    sectionItems = recentMusic,
+                                    onPlayAll = { playAll(recentMusic) },
+                                    onItemClick = { playListItem(it, recentMusic) }
                                 )
                             }
-                        }
-                        item {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Text(
-                                    text = "Daftar Lengkap $platformTitle",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = TextPrimary,
-                                    fontWeight = FontWeight.Bold
+                            val madeFor = sectionFor("Made For You", 2)
+                            item {
+                                SquareCarouselSection(
+                                    subtitle = "KHUSUS UNTUKMU",
+                                    title = "Made For You",
+                                    sectionItems = madeFor,
+                                    onPlayAll = { playAll(madeFor) },
+                                    onItemClick = { playListItem(it, madeFor) }
                                 )
-                                items.forEachIndexed { idx, track ->
-                                    YtMusicQuickPickRow(
-                                        item = track,
-                                        rank = idx + 1,
-                                        onClick = { playListItem(track, items) }
-                                    )
+                            }
+                            val popRadio = sectionFor("Popular Radio", 4)
+                            item {
+                                SquareCarouselSection(
+                                    subtitle = "STASIUN PILIHAN",
+                                    title = "Popular Radio",
+                                    sectionItems = popRadio,
+                                    onPlayAll = { playAll(popRadio) },
+                                    onItemClick = { playListItem(it, popRadio) }
+                                )
+                            }
+                            val charts = sectionFor("Charts", 6)
+                            item {
+                                SectionHeaderWithPlayAll(
+                                    subtitle = "TOP CHARTS",
+                                    title = "Charts",
+                                    onPlayAll = { playAll(charts) }
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                val chartCols = charts.withIndex().toList().chunked(4)
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(chartCols) { col ->
+                                        Column(
+                                            modifier = Modifier.width(305.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            col.forEach { indexed ->
+                                                YtMusicQuickPickRow(
+                                                    item = indexed.value,
+                                                    rank = indexed.index + 1,
+                                                    onClick = { playListItem(indexed.value, charts) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            val albums = sectionFor("Popular Albums and Singles", 8)
+                            item {
+                                SquareCarouselSection(
+                                    subtitle = "ALBUM & SINGLE",
+                                    title = "Popular Albums and Singles",
+                                    sectionItems = albums,
+                                    onPlayAll = { playAll(albums) },
+                                    onItemClick = { playListItem(it, albums) }
+                                )
+                            }
+                            val artists = sectionFor("Popular Artists", 10)
+                            item {
+                                SectionHeaderWithPlayAll(
+                                    subtitle = "ARTIS POPULER",
+                                    title = "Popular Artists",
+                                    onPlayAll = { playAll(artists) }
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    items(artists) { artistItem ->
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            modifier = Modifier
+                                                .width(108.dp)
+                                                .clickable { playListItem(artistItem, artists) }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(100.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color.White.copy(alpha = 0.06f))
+                                                    .border(2.dp, spotifyGreen.copy(alpha = 0.65f), CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                if (!artistItem.thumbnailUrl.isNullOrBlank()) {
+                                                    AsyncImage(
+                                                        model = artistItem.thumbnailUrl,
+                                                        contentDescription = artistItem.artistOrChannel,
+                                                        contentScale = ContentScale.Crop,
+                                                        modifier = Modifier.fillMaxSize()
+                                                    )
+                                                } else {
+                                                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = spotifyGreen, modifier = Modifier.size(34.dp))
+                                                }
+                                            }
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Text(
+                                                text = artistItem.artistOrChannel,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = TextPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            val newRel = sectionFor("New Releases For You", 12)
+                            item {
+                                SquareCarouselSection(
+                                    subtitle = "RILIS TERBARU",
+                                    title = "New Releases For You",
+                                    sectionItems = newRel,
+                                    onPlayAll = { playAll(newRel) },
+                                    onItemClick = { playListItem(it, newRel) }
+                                )
+                            }
+                        } else {
+                            // Apple Music Home: 10 Sections
+                            val appleSections = listOf(
+                                Triple("BARU", "New", 0),
+                                Triple("SPESIAL LIBURAN", "Nonstop Holiday Hits", 2),
+                                Triple("PILIHAN TERBAIK", "Best New Songs", 4),
+                                Triple("MINGGU INI", "New This Week", 6),
+                                Triple("RILIS TERKINI", "Recent Releases", 8),
+                                Triple("DIPERBARUI", "Updated Playlists", 10),
+                                Triple("SEDANG NAIK", "Trending Songs", 12),
+                                Triple("TANGGA LAGU HARIAN", "Daily Top 100", 14),
+                                Triple("TANGGA LAGU KOTA", "City Charts", 16),
+                                Triple("EKSKLUSIF", "Only on Apple Music", 18)
+                            )
+                            appleSections.forEach { (sub, title, off) ->
+                                val secItems = sectionFor(title, off)
+                                if (title == "Daily Top 100") {
+                                    item(key = "am_$title") {
+                                        SectionHeaderWithPlayAll(
+                                            subtitle = sub,
+                                            title = title,
+                                            onPlayAll = { playAll(secItems) }
+                                        )
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        val cols = secItems.withIndex().toList().chunked(4)
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = 16.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                        ) {
+                                            items(cols) { col ->
+                                                Column(
+                                                    modifier = Modifier.width(305.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    col.forEach { indexed ->
+                                                        YtMusicQuickPickRow(
+                                                            item = indexed.value,
+                                                            rank = indexed.index + 1,
+                                                            onClick = { playListItem(indexed.value, secItems) }
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    item(key = "am_$title") {
+                                        SquareCarouselSection(
+                                            subtitle = sub,
+                                            title = title,
+                                            sectionItems = secItems,
+                                            onPlayAll = { playAll(secItems) },
+                                            onItemClick = { playListItem(it, secItems) }
+                                        )
+                                    }
                                 }
                             }
                         }

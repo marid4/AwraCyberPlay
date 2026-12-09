@@ -4,6 +4,9 @@ import com.awracyber.play.data.local.datastore.UserPreferencesDataStore
 import com.awracyber.play.domain.model.MediaItem
 import com.awracyber.play.util.TimeFormatters
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -23,6 +26,25 @@ class SpotifyDataSource @Inject constructor(
     private val json: Json,
     private val prefs: UserPreferencesDataStore
 ) {
+    suspend fun getHomeDashboard(): List<MediaItem> = withContext(Dispatchers.IO) {
+        val merged = LinkedHashMap<String, MediaItem>()
+        coroutineScope {
+            val jobs = listOf(
+                async { fetchItunesFallback("mix radio lagu hits indonesia", "Popular Radio", 18) },
+                async { fetchItunesFallback("top hits indonesia populer", "Charts", 24) },
+                async { fetchItunesFallback("album single populer indonesia 2025 2026", "Popular Albums and Singles", 18) },
+                async { fetchItunesFallback("tulus mahalini bernadya hindia sheila on 7", "Popular Artists", 18) },
+                async { fetchItunesFallback("akustik santai pop indonesia", "Made For You", 18) },
+                async { fetchItunesFallback("lagu rilis terbaru indonesia", "New Releases For You", 18) }
+            )
+            jobs.awaitAll().flatten().forEach { item ->
+                val catItem = item.copy(id = "sp_${item.category.hashCode()}_${item.id}")
+                merged.putIfAbsent(catItem.id, catItem)
+            }
+        }
+        merged.values.toList().ifEmpty { defaultSpotifyTracks() }
+    }
+
     suspend fun getHomeFeed(query: String? = null): List<MediaItem> = withContext(Dispatchers.IO) {
         val settings = prefs.settingsFlow.first()
         val cookie = if (settings.spotifyLoggedIn) settings.spotifyCookie else ""
@@ -87,9 +109,9 @@ class SpotifyDataSource @Inject constructor(
         }.getOrElse { emptyList() }
     }
 
-    private fun fetchItunesFallback(query: String, category: String): List<MediaItem> {
+    private fun fetchItunesFallback(query: String, category: String, limit: Int = 60): List<MediaItem> {
         val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-        val url = "https://itunes.apple.com/search?term=$encoded&media=music&country=ID&limit=60"
+        val url = "https://itunes.apple.com/search?term=$encoded&media=music&country=ID&limit=$limit"
         return runCatching {
             val req = Request.Builder().url(url).header("User-Agent", "NexSpin/1.0").build()
             okHttpClient.newCall(req).execute().use { resp ->
