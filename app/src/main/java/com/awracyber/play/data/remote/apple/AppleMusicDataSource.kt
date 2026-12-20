@@ -26,7 +26,15 @@ class AppleMusicDataSource @Inject constructor(
     private val json: Json,
     private val prefs: UserPreferencesDataStore
 ) {
+    private var cachedDashboard: List<MediaItem>? = null
+    private var cachedDashboardAtMs: Long = 0L
+
     suspend fun getHomeDashboard(): List<MediaItem> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val snap = cachedDashboard
+        if (!snap.isNullOrEmpty() && (now - cachedDashboardAtMs) < 5 * 60_000L) {
+            return@withContext snap
+        }
         val merged = LinkedHashMap<String, MediaItem>()
         coroutineScope {
             val jobs = listOf(
@@ -50,7 +58,12 @@ class AppleMusicDataSource @Inject constructor(
                 merged.putIfAbsent("${item.category}_${item.id}", item)
             }
         }
-        merged.values.toList().ifEmpty { defaultAppleMusicItems(false) }
+        val result = merged.values.toList()
+        if (result.isNotEmpty()) {
+            cachedDashboard = result
+            cachedDashboardAtMs = now
+        }
+        result.ifEmpty { defaultAppleMusicItems(false) }
     }
 
     private fun searchCategorized(query: String, category: String, limit: Int = 20): List<MediaItem> {

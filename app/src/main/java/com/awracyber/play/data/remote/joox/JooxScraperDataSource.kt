@@ -4,6 +4,8 @@ import com.awracyber.play.data.local.datastore.UserPreferencesDataStore
 import com.awracyber.play.domain.model.MediaItem
 import com.awracyber.play.util.TimeFormatters
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -30,11 +32,14 @@ class JooxScraperDataSource @Inject constructor(
     override suspend fun getIndonesiaCharts(): List<MediaItem> = withContext(Dispatchers.IO) {
         val cookie = prefs.settingsFlow.first().let { if (it.jooxLoggedIn) it.jooxCookie else "" }
 
-        // 1. JOOX Indonesia Discover + Charts (country=id, lang=id)
-        val discoverItems = scrapeJooxCharts("https://api-jooxtt.sanook.com/openjoox/v2/discover?country=id&lang=id", cookie)
-        val chartItems = scrapeJooxCharts("https://api-jooxtt.sanook.com/openjoox/v2/charts?country=id&lang=id", cookie)
-        val dangdutItems = searchItunesIndonesia("orkes dangdut koplo indonesia hits", "Orkes Dangdut")
-        val recentItems = searchItunesIndonesia("lagu rilis terbaru indonesia 2025 2026", "Rilis Terbaru")
+        // 1. Jalankan semua panggilan JOOX secara paralel agar dashboard cepat terbuka
+        val (discoverItems, chartItems, dangdutItems, recentItems) = coroutineScope {
+            val d1 = async { scrapeJooxCharts("https://api-jooxtt.sanook.com/openjoox/v2/discover?country=id&lang=id", cookie) }
+            val d2 = async { scrapeJooxCharts("https://api-jooxtt.sanook.com/openjoox/v2/charts?country=id&lang=id", cookie) }
+            val d3 = async { searchItunesIndonesia("orkes dangdut koplo indonesia hits", "Orkes Dangdut") }
+            val d4 = async { searchItunesIndonesia("lagu rilis terbaru indonesia 2025 2026", "Rilis Terbaru") }
+            listOf(d1.await(), d2.await(), d3.await(), d4.await())
+        }
         val baseItems = (discoverItems + chartItems).distinctBy { it.id }
             .ifEmpty { scrapeJooxWeb("https://www.joox.com/id", cookie) }
             .ifEmpty { searchItunesIndonesia("lagu indonesia populer hits", "JOOX Indonesia") }

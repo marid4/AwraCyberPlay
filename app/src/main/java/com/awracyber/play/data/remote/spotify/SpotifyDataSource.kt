@@ -26,7 +26,15 @@ class SpotifyDataSource @Inject constructor(
     private val json: Json,
     private val prefs: UserPreferencesDataStore
 ) {
+    private var cachedDashboard: List<MediaItem>? = null
+    private var cachedDashboardAtMs: Long = 0L
+
     suspend fun getHomeDashboard(): List<MediaItem> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val snap = cachedDashboard
+        if (!snap.isNullOrEmpty() && (now - cachedDashboardAtMs) < 5 * 60_000L) {
+            return@withContext snap
+        }
         val merged = LinkedHashMap<String, MediaItem>()
         coroutineScope {
             val jobs = listOf(
@@ -42,7 +50,12 @@ class SpotifyDataSource @Inject constructor(
                 merged.putIfAbsent(catItem.id, catItem)
             }
         }
-        merged.values.toList().ifEmpty { defaultSpotifyTracks() }
+        val result = merged.values.toList()
+        if (result.isNotEmpty()) {
+            cachedDashboard = result
+            cachedDashboardAtMs = now
+        }
+        result.ifEmpty { defaultSpotifyTracks() }
     }
 
     suspend fun getHomeFeed(query: String? = null): List<MediaItem> = withContext(Dispatchers.IO) {

@@ -27,17 +27,19 @@ class YouTubeRepositoryImpl @Inject constructor(
         category: FeedCategory,
         forceRefresh: Boolean
     ): Flow<Resource<List<MediaItem>>> = flow {
-        emit(Resource.Loading)
         val cacheKey = "feed_${category.queryKey}"
         val expiryMs = prefs.settingsFlow.first().cacheExpiryMinutes * 60_000L
         val now = System.currentTimeMillis()
 
-        if (!forceRefresh) {
-            val cached = cacheDao.getByKey(cacheKey)
-            if (cached.isNotEmpty() && (now - cached.first().cachedAtMs) < expiryMs) {
-                emit(Resource.Success(cached.map { it.toDomain() }, isFromFallback = false))
+        val cached = cacheDao.getByKey(cacheKey)
+        if (cached.isNotEmpty()) {
+            // Tampilkan cache lokal seketika tanpa menunggu jaringan (Stale-While-Revalidate)
+            emit(Resource.Success(cached.map { it.toDomain() }, isFromFallback = false))
+            if (!forceRefresh && (now - cached.first().cachedAtMs) < expiryMs) {
                 return@flow
             }
+        } else {
+            emit(Resource.Loading)
         }
 
         val remoteResult = runCatching {

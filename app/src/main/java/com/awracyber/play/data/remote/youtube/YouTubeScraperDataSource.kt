@@ -5,6 +5,9 @@ import com.awracyber.play.data.mapper.toDomain
 import com.awracyber.play.domain.model.MediaItem
 import com.awracyber.play.util.TimeFormatters
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -41,11 +44,12 @@ class YouTubeScraperDataSource @Inject constructor(
         val cookie = if (settings.youtubeLoggedIn) settings.youtubeCookie else ""
         val categoryLabel = if (cookie.isNotBlank()) "YouTube Music (Akun)" else "YouTube Music (Tamu)"
 
-        // 2. YouTube Music Home (FEmusic_home for logged-in Google account, or FEmusic_explore for Guest)
-        val browseId = "FEmusic_home"
-        val ytmHome = fetchYouTubeMusicBrowse("FEmusic_home", categoryLabel, cookie)
-        val ytmExplore = if (ytmHome.size < 25) fetchYouTubeMusicBrowse("FEmusic_explore", categoryLabel, cookie) else emptyList()
-        val ytmItems = (ytmHome + ytmExplore).distinctBy { it.id }
+        // 2. Fetch FEmusic_home & FEmusic_explore secara paralel agar pembukaan dashboard jauh lebih cepat
+        val ytmItems = coroutineScope {
+            val homeDef = async { fetchYouTubeMusicBrowse("FEmusic_home", categoryLabel, cookie) }
+            val exploreDef = async { fetchYouTubeMusicBrowse("FEmusic_explore", categoryLabel, cookie) }
+            (homeDef.await() + exploreDef.await()).distinctBy { it.id }
+        }
             .ifEmpty {
                 fetchAndParseHtml("https://www.youtube.com/feed/trending?bp=4gINGgt5dG1hX2NoYXJ0cw%3D%3D&gl=ID&hl=id", categoryLabel, cookie).first
             }
@@ -69,9 +73,10 @@ class YouTubeScraperDataSource @Inject constructor(
         val allItems = LinkedHashMap<String, MediaItem>()
         page1.forEach { allItems[it.videoId ?: it.id] = it }
 
+        // Batasi continuation berurutan (maks 2 halaman) agar hasil tampil cepat
         var token = firstToken
         var pageCount = 0
-        while (token != null && allItems.size < 500 && pageCount < 12) {
+        while (token != null && allItems.size < 80 && pageCount < 2) {
             val (nextItems, nextToken) = fetchContinuation(token, "Search ID", cookie)
             if (nextItems.isEmpty()) break
             nextItems.forEach { allItems.putIfAbsent(it.videoId ?: it.id, it) }
@@ -79,18 +84,18 @@ class YouTubeScraperDataSource @Inject constructor(
             pageCount++
         }
 
-        if (allItems.size < 80) {
-            val extraSuffixes = listOf("terbaru", "populer", "indonesia", "hari ini")
-            for (suffix in extraSuffixes) {
-                if (allItems.size >= 150) break
-                val extraEncoded = URLEncoder.encode("$query $suffix", "UTF-8")
-                val extraUrl = "https://www.youtube.com/results?search_query=$extraEncoded&gl=ID&hl=id"
-                val (extraItems, extraToken) = fetchAndParseHtml(extraUrl, "Search ID", cookie)
-                extraItems.forEach { allItems.putIfAbsent(it.videoId ?: it.id, it) }
-                if (extraToken != null && allItems.size < 150) {
-                    fetchContinuation(extraToken, "Search ID", cookie).first.forEach {
-                        allItems.putIfAbsent(it.videoId ?: it.id, it)
+        // Jika hasil masih sedikit, ambil variasi kata kunci secara paralel (bukan berurutan)
+        if (allItems.size < 45) {
+            coroutineScope {
+                val extraDefs = listOf("terbaru", "populer").map { suffix ->
+                    async {
+                        val extraEncoded = URLEncoder.encode("$query $suffix", "UTF-8")
+                        val extraUrl = "https://www.youtube.com/results?search_query=$extraEncoded&gl=ID&hl=id"
+                        fetchAndParseHtml(extraUrl, "Search ID", cookie).first
                     }
+                }
+                extraDefs.awaitAll().flatten().forEach {
+                    allItems.putIfAbsent(it.videoId ?: it.id, it)
                 }
             }
         }
